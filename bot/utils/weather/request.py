@@ -18,6 +18,13 @@ def get_soup_by_(url: str, lang_code: str) -> BeautifulSoup:
     return BeautifulSoup(response.text, "lxml")
 
 
+def get_fragment_soup_by_(url: str, lang_code: str) -> BeautifulSoup:
+    """For getting BeautifulSoup object of the JSON fragment by url
+    (lazy loaded parts of the page: {"content": "<html>"})"""
+    response = _get_response_from_(url, lang_code)
+    return BeautifulSoup(response.json().get("content", ""), "lxml")
+
+
 def _get_response_from_(url: str, lang_code: str) -> requests.Response:
     """For sending GET request to url and getting response"""
     url = url.strip()
