@@ -81,63 +81,21 @@ def get_cities_with_delete_inline_keyboard(
 
 def get_period_inline_keyboard(weather_provider: str) -> InlineKeyboardMarkup:
     """Returns an inline keyboard with the forecast periods."""
-    weather_provider_module = get_weather_provider_module_by_(weather_provider)
-
-    days = {
-        "now": (_("Now"), weather_provider_module.SelectedInfo.now),
-        "today": (_("Today"), weather_provider_module.SelectedInfo.today),
-        "tomorrow": (
-            _("Tomorrow"),
-            weather_provider_module.SelectedInfo.tomorrow,
-        ),
-        "week": (_("Week"), weather_provider_module.SelectedInfo.week),
-        "fortnight": (
-            _("Fortnight"),
-            weather_provider_module.SelectedInfo.fortnight,
-        ),
-    }
+    info = get_weather_provider_module_by_(weather_provider).SelectedInfo
+    rows = (
+        ((_("Now"), info.now),),
+        ((_("Today"), info.today), (_("Tomorrow"), info.tomorrow)),
+        ((_("Week"), info.week), (_("Fortnight"), info.fortnight)),
+    )
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text=days["now"][0],
-                    callback_data=(
-                        "btn_period:"
-                        f"{days['now'][0].lower()}:{days['now'][1]}"
-                    ),
-                ),
-            ],
-            [
-                InlineKeyboardButton(
-                    text=days["today"][0],
-                    callback_data=(
-                        "btn_period:"
-                        f"{days['today'][0].lower()}:{days['today'][1]}"
-                    ),
-                ),
-                InlineKeyboardButton(
-                    text=days["tomorrow"][0],
-                    callback_data=(
-                        "btn_period:"
-                        f"{days['tomorrow'][0].lower()}:{days['tomorrow'][1]}"
-                    ),
-                ),
-            ],
-            [
-                InlineKeyboardButton(
-                    text=days["week"][0],
-                    callback_data=(
-                        "btn_period:"
-                        f"{days['week'][0].lower()}:{days['week'][1]}"
-                    ),
-                ),
-                InlineKeyboardButton(
-                    text=days["fortnight"][0],
-                    callback_data=(
-                        "btn_period:"
-                        f"{days['fortnight'][0].lower()}:{days['fortnight'][1]}"
-                    ),
-                ),
-            ],
+                    text=title,
+                    callback_data=f"btn_period:{title.lower()}:{time}",
+                )
+                for title, time in row
+            ]
+            for row in rows
         ]
     )
