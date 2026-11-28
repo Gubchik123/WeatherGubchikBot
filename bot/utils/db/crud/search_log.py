@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy.orm import Session
 
@@ -21,7 +21,7 @@ def _get_search_log_by_(
     )
 
 
-async def create_search_log(user_chat_id: int, city: str, locale: str) -> None:
+def create_search_log(user_chat_id: int, city: str, locale: str) -> None:
     """Creates search log in database by the given user chat id and city."""
     city = city.split("(")[0].strip()
 
@@ -37,61 +37,23 @@ async def create_search_log(user_chat_id: int, city: str, locale: str) -> None:
         return commit_and_refresh(session, search_log)
 
 
-def get_last_4_search_cities_by_(user_chat_id: int, locale: str) -> List[str]:
-    """Returns last 4 search log cities by the given user chat id and locale."""
+def get_search_logs_of_(
+    user_chat_id: int, locale: Optional[str] = None
+) -> List[SearchLog]:
+    """Returns the user's search logs (of the given locale, if any),
+    the most frequent first."""
     with LocalSession() as session:
-        search_logs = (
-            session.query(SearchLog)
-            .filter(
-                SearchLog.user_id == user_chat_id, SearchLog.locale == locale
-            )
-            .order_by(SearchLog.count.desc())
-            .limit(4)
-            .all()
+        query = session.query(SearchLog).filter(
+            SearchLog.user_id == user_chat_id
         )
-    return [search_log.city for search_log in search_logs]
+        if locale is not None:
+            query = query.filter(SearchLog.locale == locale)
+        return query.order_by(SearchLog.count.desc()).all()
 
 
 def get_last_search_cities_by_(user_chat_id: int, locale: str) -> List[str]:
-    """Returns last search log cities by the given user chat id and locale."""
-    with LocalSession() as session:
-        search_logs = (
-            session.query(SearchLog)
-            .filter(
-                SearchLog.user_id == user_chat_id, SearchLog.locale == locale
-            )
-            .order_by(SearchLog.count.desc())
-            .all()
-        )
-    return [search_log.city for search_log in search_logs]
-
-
-def get_all_user_search_logs(user_chat_id: int) -> List[SearchLog]:
-    """Returns all user search logs by the given user chat id."""
-    with LocalSession() as session:
-        search_logs = (
-            session.query(SearchLog)
-            .filter(SearchLog.user_id == user_chat_id)
-            .order_by(SearchLog.count.desc())
-            .all()
-        )
-    return search_logs
-
-
-def get_all_user_search_logs_by_(
-    user_chat_id: int, locale: str
-) -> List[SearchLog]:
-    """Returns all user search logs by the given user chat id."""
-    with LocalSession() as session:
-        search_logs = (
-            session.query(SearchLog)
-            .filter(
-                SearchLog.user_id == user_chat_id, SearchLog.locale == locale
-            )
-            .order_by(SearchLog.count.desc())
-            .all()
-        )
-    return search_logs
+    """Returns the user's searched cities of the locale, most frequent first."""
+    return [log.city for log in get_search_logs_of_(user_chat_id, locale)]
 
 
 def delete_search_cities(
