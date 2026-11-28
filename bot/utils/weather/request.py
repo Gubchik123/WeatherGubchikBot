@@ -3,6 +3,8 @@ from bs4 import BeautifulSoup
 from aiogram.utils.i18n import gettext as _
 from user_agent import generate_user_agent
 
+from data.config import REQUEST_TIMEOUT
+
 
 class WeatherProviderServerError(Exception):
     """Exception for server error from the weather provider."""
@@ -31,7 +33,7 @@ def _get_response_from_(url: str, lang_code: str) -> requests.Response:
     headers = {"user-agent": generate_user_agent().strip()}
     cookies = {"cookie": f"needed_thing=''; default_lang={lang_code};"}
 
-    response = requests.get(url, headers=headers, cookies=cookies)
+    response = _get_(url, headers, cookies)
 
     if response.status_code == 410:
         url = (
@@ -39,7 +41,7 @@ def _get_response_from_(url: str, lang_code: str) -> requests.Response:
             if "review" in url
             else "/".join(url.split("/")[:-1])
         )  # set url for one day
-        response = requests.get(url, headers=headers, cookies=cookies)
+        response = _get_(url, headers, cookies)
 
     if response.status_code >= 500:
         raise WeatherProviderServerError(
@@ -52,3 +54,17 @@ def _get_response_from_(url: str, lang_code: str) -> requests.Response:
             f"\n{url=}"
         )
     return response
+
+
+def _get_(url: str, headers: dict, cookies: dict) -> requests.Response:
+    """For sending GET request with timeout
+    (a hanging site must not block the whole bot)"""
+    try:
+        return requests.get(
+            url, headers=headers, cookies=cookies, timeout=REQUEST_TIMEOUT
+        )
+    except (requests.Timeout, requests.ConnectionError) as error:
+        raise WeatherProviderServerError(
+            f"No response from the weather provider ({error.__class__.__name__}):"
+            f"\n{url=}"
+        ) from error

@@ -36,3 +36,6 @@ LANGUAGES = ["en"] + [
 ]
 
 MAILING_TIMES = [6, 9, 12, 15, 18, 21]
+
+# Seconds to wait for a weather provider site before giving up
+REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT") or 15)

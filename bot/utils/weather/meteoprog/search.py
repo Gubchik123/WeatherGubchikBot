@@ -1,3 +1,4 @@
+import asyncio
 import aiohttp
 from collections import OrderedDict
 from typing import NamedTuple, Tuple, Union
@@ -5,7 +6,10 @@ from typing import NamedTuple, Tuple, Union
 from emoji import emojize
 from user_agent import generate_user_agent
 
+from data.config import REQUEST_TIMEOUT
 from data.emojis import COUNTRIES_FLAG_EMOJIS
+
+from ..request import WeatherProviderServerError
 
 
 class City(NamedTuple):
@@ -41,13 +45,24 @@ async def get_searched_data_with_(
 
 async def _get_response_json_by_(user_input: str, lang_code: str) -> dict:
     """Returns response json from the weather provider site."""
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            f"https://www.meteoprog.com/{lang_code}/search/json?q={user_input}",
-            headers={"user-agent": generate_user_agent().strip()},
-            cookies={"cookie": f"needed_thing=''; default_lang={lang_code};"},
-        ) as resp:
-            return await resp.json()
+    url = f"https://www.meteoprog.com/{lang_code}/search/json?q={user_input}"
+    try:
+        async with aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+        ) as session:
+            async with session.get(
+                url,
+                headers={"user-agent": generate_user_agent().strip()},
+                cookies={
+                    "cookie": f"needed_thing=''; default_lang={lang_code};"
+                },
+            ) as resp:
+                return await resp.json()
+    except (asyncio.TimeoutError, aiohttp.ClientConnectionError) as error:
+        raise WeatherProviderServerError(
+            f"No response from the weather provider ({error.__class__.__name__}):"
+            f"\n{url=}"
+        ) from error
 
 
 def _is_terrorist_(city: City) -> bool:
