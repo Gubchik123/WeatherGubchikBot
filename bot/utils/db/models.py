@@ -53,7 +53,11 @@ class SearchLog(Base):
     locale = Column(String(2), nullable=False)
     count = Column(Integer, nullable=False, default=1)
     # One-to-many relationship with User
-    user_id = Column(BigInteger, ForeignKey("users.chat_id"), nullable=False)
+    user_id = Column(
+        BigInteger,
+        ForeignKey("users.chat_id", ondelete="CASCADE"),
+        nullable=False,
+    )
 
 
 class WeatherProviderInfo(Base):
@@ -80,7 +84,7 @@ class Mailing(Base):
 
     id_user_id = Column(
         BigInteger,
-        ForeignKey("users.chat_id"),
+        ForeignKey("users.chat_id", ondelete="CASCADE"),
         primary_key=True,
         autoincrement=True,
     )
