@@ -1,78 +1,152 @@
-from aiogram import Bot
-from aiogram.exceptions import TelegramForbiddenError
-from aiogram.client.default import DefaultBotProperties
+import asyncio
+import logging
+from datetime import datetime
+from itertools import groupby
+from typing import List, Optional, Tuple
 
-from bot import i18n
-from data.config import BOT_TOKEN
+from pytz import UnknownTimeZoneError, timezone as tz, utc
+from aiogram.exceptions import TelegramForbiddenError
+from apscheduler.schedulers.asyncio import AsyncIOScheduler
+
+from bot import bot, i18n
+from data.config import DEFAULT_TIMEZONE
 
 from .admins import send_to_admins
+from .error import get_user_error_message
+from .db.models import Mailing, User
+from .db.crud.user import delete_user_with_
+from .db.crud.mailing import get_mailings_with_users
 from .weather import get_weather_provider_module_by_
-from .weather.request import WeatherProviderServerError
-from .db.crud.mailing import get_mailing_by_
-from .db.crud.user import get_user_by_, delete_user_with_
-from .error import (
-    get_admin_error_message,
-    get_traceback_file_path,
-    get_user_error_message,
-    send_weather_provider_server_error,
-)
 
 
-async def send_mailing(user_chat_id: int):
-    """Sends the mailing to user with the given chat id."""
-    temp_bot = Bot(
-        token=BOT_TOKEN, default=DefaultBotProperties(parse_mode="HTML")
+# * Every 15 minutes: some time zones are shifted by 30 or 45 minutes
+MAILING_JOB_MINUTES = "0,15,30,45"
+# Pause between messages to stay within Telegram limits (~30 per second)
+SEND_DELAY = 0.05
+
+MailingRow = Tuple[Mailing, User]
+
+
+def get_scheduler() -> AsyncIOScheduler:
+    """Returns the in-memory scheduler with the mailing job."""
+    scheduler = AsyncIOScheduler(
+        job_defaults={"misfire_grace_time": 10 * 60},  # 10 minutes
+        timezone=utc,
     )
-    user = get_user_by_(user_chat_id)
-    weather_provider_module = get_weather_provider_module_by_(
-        user.weather_provider
+    scheduler.add_job(
+        send_mailings,
+        trigger="cron",
+        minute=MAILING_JOB_MINUTES,
+        id="mailings",
+        max_instances=1,
+        coalesce=True,
     )
-    mailing = get_mailing_by_(user.chat_id)
+    return scheduler
 
+
+async def send_mailings(now: Optional[datetime] = None) -> None:
+    """Sends the mailing to everyone whose local mailing time is now."""
+    now = now or datetime.now(utc)
+    rows = [
+        row for row in get_mailings_with_users() if _is_time_for_(row, now)
+    ]
+    if not rows:
+        return
+    logging.info(f"Sending {len(rows)} mailing(s)")
+
+    rows.sort(key=_get_forecast_key_of_)
+    for _key, group in groupby(rows, key=_get_forecast_key_of_):
+        await _send_mailing_group(list(group))
+
+
+def _is_time_for_(row: MailingRow, now: datetime) -> bool:
+    """Checks if it's the mailing hour (within 15 minutes)
+    in the user's time zone."""
+    mailing, user = row
     try:
-        message = await temp_bot.send_message(
-            user_chat_id, "📨", disable_notification=mailing.mute
-        )
-        bot_me = await temp_bot.get_me()
-        suffix = f"@{bot_me.username}" if user_chat_id < 0 else ""
+        local_now = now.astimezone(tz(user.timezone or DEFAULT_TIMEZONE))
+    except UnknownTimeZoneError:
+        logging.error(f"Unknown time zone {user.timezone!r} of {user.chat_id}")
+        return False
+    return local_now.hour == mailing.time_int and local_now.minute < 15
+
+
+def _get_forecast_key_of_(row: MailingRow) -> tuple:
+    """Returns the key of the same forecast (parsed once for the group)."""
+    mailing, user = row
+    return (
+        mailing.weather_provider_info_id,
+        user.weather_provider,
+        user.locale,
+        bool(user.hourly),
+        mailing.time_title,
+    )
+
+
+async def _send_mailing_group(rows: List[MailingRow]) -> None:
+    """Parses the forecast once and sends it to every user of the group."""
+    mailing, user = rows[0]
+    info = mailing.weather_provider_info
+    module = get_weather_provider_module_by_(user.weather_provider)
+    try:
         with i18n.context(), i18n.use_locale(user.locale):
-            weather_text = (
-                weather_provider_module.get_information_about_weather_by_(
-                    data={
-                        "time_title": mailing.time_title,
-                        "city": mailing.weather_provider_info.city,
-                        "time": mailing.weather_provider_info.time,
-                        "type": mailing.weather_provider_info.type,
-                        "lang_code": user.locale,
-                        "hourly": user.hourly,
-                    }
-                )
+            weather_text = module.get_information_about_weather_by_(
+                data={
+                    "time_title": mailing.time_title,
+                    "city": info.city,
+                    "time": info.time,
+                    "type": info.type,
+                    "lang_code": user.locale,
+                    "hourly": user.hourly,
+                }
             )
-        await temp_bot.send_message(
-            user_chat_id,
-            weather_text + suffix,
-        )
-    except TelegramForbiddenError:
-        delete_user_with_(user_chat_id)
-    except WeatherProviderServerError as error:
-        await send_weather_provider_server_error(message, error)
     except Exception as error:
-        if "message is not modified" in str(error).lower():
-            return
-        admin_error_message = get_admin_error_message(
-            message,
-            str(error),
-            error_place=f" {str(error.__class__)[8:-2]} in daily mailing",
-        )
+        await _notify_about_group_error(rows, error)
+        return
+
+    bot_me = await bot.me()
+    for mailing, user in rows:
+        suffix = f"@{bot_me.username}" if user.chat_id < 0 else ""
+        await _send_to_(user, mailing, ["📨", weather_text + suffix])
+        await asyncio.sleep(SEND_DELAY)
+
+
+async def _notify_about_group_error(
+    rows: List[MailingRow], error: Exception
+) -> None:
+    """Tells the group users and the admins (once) about the parsing error."""
+    mailing, user = rows[0]
+    info = mailing.weather_provider_info
+    logging.exception(error)
+    await send_to_admins(
+        f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
+        f"for {len(rows)} user(s), e.g. <code>{user.chat_id}</code>\n\n"
+        f"{info.city} / {info.time!r} / {info.type} / {user.locale}\n\n"
+        f"{str(error)[:1000]}"
+    )
+    for mailing, user in rows:
+        with i18n.context(), i18n.use_locale(user.locale):
+            # Without the last paragraph about /start (it's not a dialog)
+            paragraphs = get_user_error_message().split("\n\n")
+            text = "\n\n".join(paragraphs[:-1])
+        await _send_to_(user, mailing, [text])
+        await asyncio.sleep(SEND_DELAY)
+
+
+async def _send_to_(user: User, mailing: Mailing, texts: List[str]) -> None:
+    """Sends the mailing texts to the user
+    (deletes the user who blocked the bot)."""
+    try:
+        for text in texts:
+            await bot.send_message(
+                user.chat_id, text, disable_notification=mailing.mute
+            )
+    except TelegramForbiddenError:
+        logging.info(f"{user.chat_id} blocked the bot, deleting")
+        delete_user_with_(user.chat_id)
+    except Exception as error:
+        logging.exception(error)
         await send_to_admins(
-            admin_error_message, get_traceback_file_path(), temp_bot=temp_bot
+            f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
+            f"sending to <code>{user.chat_id}</code>\n\n{str(error)[:1000]}"
         )
-        user_error_message = "\n\n".join(
-            get_user_error_message().split("\n\n")[:-1]
-        )
-        await temp_bot.send_message(
-            user_chat_id, user_error_message, disable_notification=mailing.mute
-        )
-    finally:
-        await temp_bot.session.close()
-        del temp_bot

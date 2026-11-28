@@ -1,23 +1,26 @@
 import asyncio
 from types import ModuleType
-from datetime import datetime
 from typing import Union, Optional
 
-from pytz import timezone as tz
 from aiogram.types import Message
 from aiogram.utils.i18n import gettext as _
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from utils.mock_user import MockUser
 from utils.admins import send_to_admins
-from utils.scheduler import send_mailing
 from utils.weather import get_weather_provider_module_by_
 from utils.db.models import User
-from utils.db.crud.mailing import get_mailing_by_, create_mailing_for_
-from utils.db.crud.user import get_user_by_, create_user_by_, delete_user_with_
+from utils.db.crud.mailing import (
+    get_mailing_by_,
+    create_mailing_for_,
+    delete_mailing_for_,
+)
+from utils.db.crud.user import (
+    get_user_by_,
+    create_user_by_,
+    update_user_with_,
+)
 from data.config import (
     ADMINS,
-    DEFAULT_TIMEZONE,
     WEATHER_PROVIDERS,
     LANGUAGES,
     MAILING_TIMES,
@@ -25,17 +28,13 @@ from data.config import (
 
 from ..weather.from_command import get_weather_error_messages
 
-from .unsubscribe import remove_mailing_for_
 
-
-async def handle_mailing_command_with_arguments(
-    message: Message, scheduler: AsyncIOScheduler
-):
+async def handle_mailing_command_with_arguments(message: Message):
     """Handles the /mailing command with arguments."""
     result = await _is_command_arguments_valid_(message.text.strip())
 
     if isinstance(result, dict):
-        _subscribe_or_update_mailing_(message, scheduler, result)
+        _subscribe_or_update_mailing_(message, result)
         if message.chat.id not in ADMINS:
             asyncio.create_task(
                 send_to_admins(
@@ -99,61 +98,37 @@ async def _is_command_arguments_valid_(
     }
 
 
-def _subscribe_or_update_mailing_(
-    message: Message, scheduler: AsyncIOScheduler, data: dict
-):
-    """Subscribes or updates the mailing."""
-    if get_mailing_by_(user_chat_id=message.chat.id) is not None:
-        _remove_user_and_mailing_with_(message.chat.id, data, scheduler)
+def _subscribe_or_update_mailing_(message: Message, data: dict) -> None:
+    """Subscribes or updates (replaces) the mailing.
+    The user and their settings are kept."""
     user = _get_user_by_(message, data)
-    _subscribe_mailing(user.chat_id, data, scheduler)
+    if message.chat.type != "private":
+        # * The language / provider of the arguments are the chat's settings
+        update_user_with_(
+            user.chat_id,
+            locale=data["lang_code"],
+            weather_provider=data["weather_provider"],
+        )
+    if get_mailing_by_(user_chat_id=user.chat_id) is not None:
+        delete_mailing_for_(user.chat_id)
+    create_mailing_for_(user.chat_id, data)
 
 
 def _get_user_by_(message: Message, data: dict) -> User:
     """Returns user or channel from the database by the given message."""
-    try:
-        user = get_user_by_(message.chat.id)
-        assert user is not None
-    except AssertionError:
-        user = (
-            create_user_by_(message.from_user)
-            if message.chat.type == "private"
-            else create_user_by_(
-                MockUser(
-                    id=message.chat.id,
-                    username=message.chat.username,
-                    full_name=message.chat.title,
-                ),
-                locale=data["lang_code"],
-                weather_provider=data["weather_provider"],
-            )
-        )
-    return user
-
-
-def _remove_user_and_mailing_with_(
-    user_chat_id: int, data: dict, scheduler: AsyncIOScheduler
-):
-    """Deletes the mailing for the given user chat id and subscribes the new one."""
-    remove_mailing_for_(user_chat_id, scheduler)
-    delete_user_with_(user_chat_id)
-
-
-def _subscribe_mailing(
-    user_chat_id: int, data: dict, scheduler: AsyncIOScheduler
-):
-    """Subscribes the mailing for the given user chat id."""
-    create_mailing_for_(user_chat_id, data)
-    scheduler.add_job(
-        send_mailing,
-        trigger="cron",
-        hour=data["time_int"],
-        minute=0,
-        second=0,
-        timezone=DEFAULT_TIMEZONE,
-        id=f"mailing-{user_chat_id}",
-        args=[user_chat_id],
-        start_date=datetime.now(tz(DEFAULT_TIMEZONE)),
+    user = get_user_by_(message.chat.id)
+    if user is not None:
+        return user
+    if message.chat.type == "private":
+        return create_user_by_(message.from_user)
+    return create_user_by_(
+        MockUser(
+            id=message.chat.id,
+            username=message.chat.username,
+            full_name=message.chat.title,
+        ),
+        locale=data["lang_code"],
+        weather_provider=data["weather_provider"],
     )
 
 

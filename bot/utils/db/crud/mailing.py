@@ -1,9 +1,9 @@
-from typing import Dict, Union
+from typing import Dict, List, Tuple, Union
 
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from ..models import Mailing
+from ..models import Mailing, User
 from ..db import LocalSession, add_commit_and_refresh
 
 from .weather_provider_info import get_or_create_weather_provider_info_by_
@@ -49,6 +49,17 @@ def get_mailing_by_(user_chat_id: int) -> Union[Mailing, None]:
         if mailing is not None:
             mailings_cache[user_chat_id] = mailing
     return mailing
+
+
+def get_mailings_with_users() -> List[Tuple[Mailing, User]]:
+    """Returns all mailings with their users (for the mailing job)."""
+    with LocalSession() as session:
+        rows = (
+            session.query(Mailing, User)
+            .join(User, Mailing.id_user_id == User.chat_id)
+            .all()
+        )
+    return [(mailing, user) for mailing, user in rows]
 
 
 def update_mailing_with_(user_chat_id: int, **fields) -> None:
