@@ -1,3 +1,4 @@
+import logging
 import asyncio
 from pprint import pformat
 from types import ModuleType
@@ -23,12 +24,17 @@ from utils.error import (
 async def send_weather_forecast_by_(message: Message, data: dict):
     """Sends weather forecast to user (creates search log)."""
     await _send_weather_forecast_by_(message, data)
-    create_search_log(message.chat.id, data["city_title"], data["lang_code"])
+    try:
+        await create_search_log(
+            message.chat.id, data["city_title"], data["lang_code"]
+        )
+    except Exception as error:  # * Not critical: the forecast is sent
+        logging.exception(error)
 
 
 async def _send_weather_forecast_by_(message: Message, data: dict):
     """Sends weather forecast to user."""
-    user = get_user_by_(message.chat.id)
+    user = await get_user_by_(message.chat.id)
     weather_provider_module = get_weather_provider_module_by_(
         user.weather_provider
     )

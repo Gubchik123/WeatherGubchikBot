@@ -27,6 +27,6 @@ class LanguageMiddleware(SimpleI18nMiddleware):
         )
         if telegram_user:
             return (
-                get_user_locale_by_(telegram_user.id) or telegram_user_locale
+                await get_user_locale_by_(telegram_user.id) or telegram_user_locale
             )
         return telegram_user_locale

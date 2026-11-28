@@ -2,11 +2,9 @@ import logging
 
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import inspect
+from sqlalchemy import create_engine, inspect
 
-from data.config import BASE_DIR
-
-from .db import engine
+from data.config import BASE_DIR, SQLALCHEMY_DATABASE_URL
 
 
 ALEMBIC_INI = BASE_DIR.parent / "alembic.ini"
@@ -37,5 +35,9 @@ def _get_alembic_config() -> Config:
 
 def _is_created_before_alembic() -> bool:
     """Checks if the bot tables exist, but Alembic has never run."""
-    tables = set(inspect(engine).get_table_names())
+    engine = create_engine(SQLALCHEMY_DATABASE_URL)  # * Alembic is sync
+    try:
+        tables = set(inspect(engine).get_table_names())
+    finally:
+        engine.dispose()
     return "users" in tables and "alembic_version" not in tables

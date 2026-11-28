@@ -22,7 +22,7 @@ async def handle_search_history(
     event: CallbackQuery, state: FSMContext, i18n: I18n
 ) -> None:
     """Handles user search history."""
-    last_search_cities = get_last_search_cities_by_(
+    last_search_cities = await get_last_search_cities_by_(
         event.from_user.id, i18n.current_locale
     )
     if not last_search_cities:
@@ -72,7 +72,7 @@ async def handle_delete_selected_search_cities(
         return
     await state.clear()
 
-    delete_search_cities(
+    await delete_search_cities(
         event.from_user.id, selected_cities, i18n.current_locale
     )
     await event.answer(_("Selected cities deleted."))

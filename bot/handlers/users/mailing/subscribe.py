@@ -64,7 +64,7 @@ async def check_mailing_time(
         {"time_int": int(callback_query.data.split(":")[-1])}
     )
     data = await state.get_data()
-    create_mailing_for_(callback_query.message.chat.id, data)
+    await create_mailing_for_(callback_query.message.chat.id, data)
     await state.clear()
 
     await callback_query.answer(

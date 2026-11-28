@@ -22,7 +22,7 @@ async def handle_update_mailing_mute(
     await state.clear()
     mute = callback_query.data.endswith("yes")
 
-    update_mailing_with_(callback_query.from_user.id, mute=mute)
+    await update_mailing_with_(callback_query.from_user.id, mute=mute)
 
     message = (
         _("The mailing has been muted!")

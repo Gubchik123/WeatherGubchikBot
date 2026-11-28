@@ -19,7 +19,7 @@ async def handle_mailing_command_with_arguments(message: Message):
     if isinstance(result, str):
         await message.answer(get_mailing_error_message_by_(result))
         return
-    subscribe_or_update_mailing_by_(message, result)
+    await subscribe_or_update_mailing_by_(message, result)
     if message.chat.id not in ADMINS:
         asyncio.create_task(
             send_to_admins(

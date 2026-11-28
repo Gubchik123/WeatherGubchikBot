@@ -36,7 +36,7 @@ async def handle_update_mailing_city(
     city = message.text.lower()
     searching_message = await message.answer(_("Searching..."))
 
-    user = get_user_by_(message.from_user.id)
+    user = await get_user_by_(message.from_user.id)
     weather_provider_module = get_weather_provider_module_by_(
         user.weather_provider
     )
@@ -70,7 +70,7 @@ async def handle_update_mailing_city_title(
     city = callback_query.data.split(":")[-1].strip().lower()
     city = city.split("(")[0].strip()
 
-    user = get_user_by_(callback_query.from_user.id)
+    user = await get_user_by_(callback_query.from_user.id)
     weather_provider_module = get_weather_provider_module_by_(
         user.weather_provider
     )
@@ -87,7 +87,7 @@ async def handle_update_mailing_city_title(
         await ask_about_city(callback_query, i18n)
         await state.set_state(MailingSetup.city)
         return
-    update_mailing_city(
+    await update_mailing_city(
         callback_query.from_user.id, city=result, city_title=city.capitalize()
     )
     await callback_query.answer(
@@ -100,7 +100,7 @@ async def _handle_update_mailing_city(
     event: Union[Message, CallbackQuery], city: str, city_title: str
 ):
     """Updates the mailing city."""
-    update_mailing_city(event.from_user.id, city=city, city_title=city_title)
+    await update_mailing_city(event.from_user.id, city=city, city_title=city_title)
 
     if isinstance(event, CallbackQuery):
         await event.answer(

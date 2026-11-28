@@ -57,7 +57,7 @@ async def ask_about_city(event: Union[Message, CallbackQuery], i18n: I18n):
     else:
         message = event.message
         answer_method = message.edit_text
-    all_user_search_logs = get_last_search_cities_by_(
+    all_user_search_logs = await get_last_search_cities_by_(
         message.chat.id, i18n.current_locale
     )
     keyboard_method = (
@@ -82,7 +82,7 @@ async def update_keyboard_with_all_user_search_cities(
     event: CallbackQuery, i18n: I18n
 ):
     """Updates the keyboard with all user search cities."""
-    all_user_search_logs = get_last_search_cities_by_(
+    all_user_search_logs = await get_last_search_cities_by_(
         event.from_user.id, i18n.current_locale
     )
     await event.message.edit_reply_markup(
@@ -106,7 +106,7 @@ async def check_city_message(message: Message, i18n: I18n, state: FSMContext):
     city = message.text.lower()
     searching_message = await message.answer(_("Searching..."))
 
-    user = get_user_by_(message.from_user.id)
+    user = await get_user_by_(message.from_user.id)
     weather_provider_module = get_weather_provider_module_by_(
         user.weather_provider
     )

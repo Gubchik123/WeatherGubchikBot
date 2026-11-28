@@ -14,7 +14,7 @@ router = Router()
 @command_argument_required(int)
 async def handle_mailing_command(message: Message, user_chat_id: int) -> None:
     """Handles the /mailing command."""
-    if (mailing := get_mailing_by_(user_chat_id)) is None:
+    if (mailing := await get_mailing_by_(user_chat_id)) is None:
         await message.answer("<i>Mailing not found.</i>")
         return
     await message.answer(

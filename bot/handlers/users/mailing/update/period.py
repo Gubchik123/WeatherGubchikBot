@@ -20,7 +20,7 @@ async def handle_update_mailing_period(
     await state.clear()
     time_title, time = callback_query.data.split(":")[1:]
 
-    update_mailing_period(
+    await update_mailing_period(
         callback_query.from_user.id,
         data={
             "time": time,

@@ -51,10 +51,10 @@ async def handle_channels_command(message: Message):
 
 async def handle_unsubscribe_mailing_command(message: Message):
     """Handles the /unsubscribe_mailing command."""
-    user = get_user_by_(message.chat.id)
+    user = await get_user_by_(message.chat.id)
     if user is None:
         return  # The chat has never subscribed
-    unsubscribe_mailing_for_(
+    await unsubscribe_mailing_for_(
         MockUser(
             id=user.chat_id, username=user.username, full_name=user.full_name
         )

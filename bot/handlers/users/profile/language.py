@@ -26,7 +26,7 @@ async def handle_change_language(callback_query: CallbackQuery):
 async def handle_choose_menu_language(callback_query: CallbackQuery):
     """Handles the language selection on menu."""
     locale = callback_query.data.split("_")[-1]
-    update_user_with_(callback_query.from_user.id, locale=locale)
+    await update_user_with_(callback_query.from_user.id, locale=locale)
     await callback_query.answer(
         text=_("Language successfully changed to {locale}!").format(
             locale=locale

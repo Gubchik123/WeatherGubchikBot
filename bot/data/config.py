@@ -10,7 +10,13 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 ADMINS = [
     int(admin_chat_id) for admin_chat_id in str(os.getenv("ADMINS")).split(",")
 ]
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")  # Sync (Alembic)
+# The bot works with the database through asyncpg
+ASYNC_DATABASE_URL = (
+    str(SQLALCHEMY_DATABASE_URL)
+    .replace("postgres://", "postgresql://", 1)
+    .replace("postgresql://", "postgresql+asyncpg://", 1)
+)
 
 BASE_DIR = Path(__file__).parent.parent
 

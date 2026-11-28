@@ -42,7 +42,7 @@ async def change_timezone(callback_query: CallbackQuery) -> None:
     country, city = callback_query.data.split(":")[1:]
     timezone = f"{country}/{city}"
 
-    update_user_with_(callback_query.from_user.id, timezone=timezone)
+    await update_user_with_(callback_query.from_user.id, timezone=timezone)
 
     await callback_query.answer(
         text=_("Timezone successfully changed to {timezone}!").format(

@@ -18,7 +18,7 @@ async def handle_profile(event: Union[Message, CallbackQuery]) -> None:
     """Sends user profile menu."""
     is_callback_query = isinstance(event, CallbackQuery)
     message = event.message if is_callback_query else event
-    user = get_user_by_(user_chat_id=message.chat.id)
+    user = await get_user_by_(user_chat_id=message.chat.id)
     answer_method = message.edit_text if is_callback_query else message.answer
 
     await answer_method(

@@ -19,7 +19,7 @@ async def handle_user_search_logs_command(
     text = ""
     args = message.text.strip().split(" ")
     locale = args[2] if len(args) > 2 else None
-    search_logs = get_search_logs_of_(user_chat_id, locale)
+    search_logs = await get_search_logs_of_(user_chat_id, locale)
 
     for search_log in search_logs:
         text += (

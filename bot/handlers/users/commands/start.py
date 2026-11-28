@@ -25,7 +25,7 @@ async def handle_start_command(message: Message, **kwargs):
     Creates a new user in the database if it does not exist."""
     try:
         user = message.from_user
-        create_user_by_(user)
+        await create_user_by_(user)
         await message.answer(
             "UA - Оберіть мову\nEN - Choose language\nRU - Выберите язык\n",
             reply_markup=get_language_inline_keyboard(action="start"),
@@ -43,7 +43,7 @@ async def handle_start_command(message: Message, **kwargs):
 @router.callback_query(F.data.startswith("btn_start_lang"))
 async def handle_choose_start_language(callback_query: CallbackQuery):
     """Handles the language selection on start."""
-    update_user_with_(
+    await update_user_with_(
         callback_query.from_user.id, locale=callback_query.data.split("_")[-1]
     )
     await callback_query.message.delete()

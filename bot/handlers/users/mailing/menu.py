@@ -22,7 +22,7 @@ async def handle_mailing_menu(event: Union[Message, CallbackQuery]):
     message = event.message if is_callback_query else event
     answer_method = message.edit_text if is_callback_query else message.answer
 
-    mailing = get_mailing_by_(user_chat_id=message.chat.id)
+    mailing = await get_mailing_by_(user_chat_id=message.chat.id)
 
     if not mailing:
         return await answer_method(

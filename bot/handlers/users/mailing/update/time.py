@@ -25,7 +25,7 @@ async def handle_update_mailing_time(
     user_chat_id = callback_query.from_user.id
     time_int = int(callback_query.data.split(":")[-1])
 
-    update_mailing_with_(user_chat_id, time_int=time_int)
+    await update_mailing_with_(user_chat_id, time_int=time_int)
 
     await callback_query.answer(
         _("The mailing time has been successfully updated!"),

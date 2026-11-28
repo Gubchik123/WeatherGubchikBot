@@ -31,7 +31,7 @@ async def handle_change_weather_provider(callback_query: CallbackQuery):
 async def handle_change_weather_provider(callback_query: CallbackQuery):
     """Handles changing weather provider."""
     weather_provider = callback_query.data.split(":")[-1]
-    update_user_with_(
+    await update_user_with_(
         callback_query.from_user.id, weather_provider=weather_provider
     )
     await callback_query.answer(

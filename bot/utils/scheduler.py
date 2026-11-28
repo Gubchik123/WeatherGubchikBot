@@ -49,7 +49,7 @@ async def send_mailings(now: Optional[datetime] = None) -> None:
     """Sends the mailing to everyone whose local mailing time is now."""
     now = now or datetime.now(utc)
     rows = [
-        row for row in get_mailings_with_users() if _is_time_for_(row, now)
+        row for row in await get_mailings_with_users() if _is_time_for_(row, now)
     ]
     if not rows:
         return
@@ -153,7 +153,7 @@ async def _send_to_(user: User, mailing: Mailing, texts: List[str]) -> None:
             )
     except TelegramForbiddenError:
         logging.info(f"{user.chat_id} blocked the bot, deleting")
-        delete_user_with_(user.chat_id)
+        await delete_user_with_(user.chat_id)
     except Exception as error:
         logging.exception(error)
         await _send_to_admins_safely(

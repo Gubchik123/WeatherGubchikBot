@@ -26,7 +26,7 @@ async def ask_about_period(
     answer_method = (
         event.answer if isinstance(event, Message) else event.message.edit_text
     )
-    user = get_user_by_(event.from_user.id)
+    user = await get_user_by_(event.from_user.id)
     current_state = await state.get_state()
     text = (
         _(

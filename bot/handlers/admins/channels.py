@@ -15,10 +15,12 @@ router = Router()
 @router.message(IsAdmin(), Command("channels"))
 async def handle_all_channels_command(message: Message) -> None:
     """Handles the /channels command."""
-    await _send_list_of_users(message, get_users(condition=User.chat_id < 0))
+    channels = await get_users(condition=User.chat_id < 0)
+    await _send_list_of_users(message, channels)
 
 
 @router.message(IsAdmin(), Command("channels_count"))
 async def handle_all_channels_count_command(message: Message) -> None:
     """Handles the /channels_count command."""
-    await message.answer(f"👥 {get_users_count(condition=User.chat_id < 0)}")
+    count = await get_users_count(condition=User.chat_id < 0)
+    await message.answer(f"👥 {count}")

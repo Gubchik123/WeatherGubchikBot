@@ -13,10 +13,10 @@ router = Router()
 @router.callback_query(F.data == "btn_toggle_hourly")
 async def handle_toggle_hourly(callback_query: CallbackQuery):
     """Toggles the hourly forecast mode for the user."""
-    user = get_user_by_(callback_query.from_user.id)
+    user = await get_user_by_(callback_query.from_user.id)
     new_hourly_value = not user.hourly
 
-    update_user_with_(callback_query.from_user.id, hourly=new_hourly_value)
+    await update_user_with_(callback_query.from_user.id, hourly=new_hourly_value)
 
     message = (
         _(

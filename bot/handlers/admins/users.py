@@ -16,7 +16,8 @@ router = Router()
 @router.message(IsAdmin(), Command("users_count"))
 async def handle_users_count_command(message: Message) -> None:
     """Handles the /users_count command."""
-    await message.answer(f"👥 {get_users_count()}")
+    count = await get_users_count()
+    await message.answer(f"👥 {count}")
 
 
 async def _send_list_of_users(message: Message, users: List[User]) -> None:
@@ -33,34 +34,35 @@ async def _send_list_of_users(message: Message, users: List[User]) -> None:
 @router.message(IsAdmin(), Command("users"))
 async def handle_users_command(message: Message) -> None:
     """Handles the /users command."""
-    await _send_list_of_users(message, get_users())
+    await _send_list_of_users(message, await get_users())
 
 
 @router.message(IsAdmin(), Command("mailing_users_count"))
 async def handle_mailing_users_count_command(message: Message) -> None:
     """Handles the /mailing_users_count command."""
-    await message.answer(f"👥 {get_users_count(condition=User.mailing)}")
+    count = await get_users_count(condition=User.mailing)
+    await message.answer(f"👥 {count}")
 
 
 @router.message(IsAdmin(), Command("mailing_users"))
 async def handle_mailing_users_command(message: Message) -> None:
     """Handles the /mailing_users command."""
-    await _send_list_of_users(message, get_users(condition=User.mailing))
+    users = await get_users(condition=User.mailing)
+    await _send_list_of_users(message, users)
 
 
 @router.message(IsAdmin(), Command("all_count"))
 async def handle_all_count_command(message: Message) -> None:
     """Handles the /all_count command."""
-    await message.answer(
-        f"👥 {get_users_count(condition=User.full_name != '')}"
-    )
+    count = await get_users_count(condition=User.full_name != "")
+    await message.answer(f"👥 {count}")
 
 
 @router.message(IsAdmin(), Command("all"))
 async def handle_all_command(message: Message) -> None:
     """Handles the /all command."""
     await _send_list_of_users(
-        message, get_users(condition=User.full_name != "")
+        message, await get_users(condition=User.full_name != "")
     )
 
 
@@ -68,7 +70,7 @@ async def handle_all_command(message: Message) -> None:
 @command_argument_required(int)
 async def handle_user_command(message: Message, user_chat_id: int) -> None:
     """Handles the /user command."""
-    if (user := get_user_by_(user_chat_id)) is None:
+    if (user := await get_user_by_(user_chat_id)) is None:
         await message.answer("<i>User not found.</i>")
         return
     await message.answer(

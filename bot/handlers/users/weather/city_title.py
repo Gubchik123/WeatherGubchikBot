@@ -35,7 +35,7 @@ async def check_city_callback_query(
     """Requests search city and checks it."""
     city = get_city_from_(event.data)
 
-    user = get_user_by_(event.from_user.id)
+    user = await get_user_by_(event.from_user.id)
     weather_provider_module = get_weather_provider_module_by_(
         user.weather_provider
     )

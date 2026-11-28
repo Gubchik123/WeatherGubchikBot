@@ -80,7 +80,7 @@ async def send_weather_provider_server_error(
     message: Message, error: Exception
 ):
     """Sends weather provider server error."""
-    user = get_user_by_(message.chat.id)
+    user = await get_user_by_(message.chat.id)
     reply_markup = (
         get_weather_provider_inline_keyboard(
             except_weather_provider=user.weather_provider

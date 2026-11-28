@@ -30,17 +30,17 @@ async def ask_about_unsubscribe(callback_query: CallbackQuery):
 @router.callback_query(F.data == "btn_mailing_unsubscribe_confirm")
 async def handle_unsubscribe(callback_query: CallbackQuery):
     """Handles the user unsubscription from the mailing."""
-    unsubscribe_mailing_for_(user=callback_query.from_user)
+    await unsubscribe_mailing_for_(user=callback_query.from_user)
     await callback_query.answer(
         _("You have successfully unsubscribed from the mailing!")
     )
     await handle_menu(callback_query)
 
 
-def unsubscribe_mailing_for_(user: TelegramUser):
+async def unsubscribe_mailing_for_(user: TelegramUser):
     """Unsubscribes the given user from the mailing."""
     try:
-        delete_mailing_for_(user.id)
+        await delete_mailing_for_(user.id)
     except UnmappedInstanceError:  # There is no mailing
         return
     if user.id not in ADMINS:

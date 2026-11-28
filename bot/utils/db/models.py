@@ -16,6 +16,12 @@ from .db import Base
 from data.config import DEFAULT_LOCALE, DEFAULT_TIMEZONE, WEATHER_PROVIDERS
 
 
+def get_local_now() -> datetime:
+    """Returns the current time in DEFAULT_TIMEZONE without tzinfo
+    (the column has no time zone: asyncpg doesn't accept an aware value)."""
+    return datetime.now(tz(DEFAULT_TIMEZONE)).replace(tzinfo=None)
+
+
 class User(Base):
     """Model for storing information about Telegram users."""
 
@@ -29,9 +35,7 @@ class User(Base):
     timezone = Column(String(32), nullable=False, default=DEFAULT_TIMEZONE)
     weather_provider = Column(String(12), nullable=False, default="meteoprog")
     hourly = Column(Boolean, nullable=False, default=False)
-    created = Column(
-        DateTime, default=lambda: datetime.now(tz(DEFAULT_TIMEZONE))
-    )
+    created = Column(DateTime, default=lambda: get_local_now())
     # One-to-many relationship with SearchLog
     search_logs = relationship(
         "SearchLog",
