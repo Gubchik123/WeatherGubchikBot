@@ -17,3 +17,5 @@ babel.md
 traceback.txt
 weather_temperature_graph.png
 .claude/settings.local.json
+
+checks/.cache/
