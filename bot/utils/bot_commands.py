@@ -1,157 +1,120 @@
+from typing import Dict, List
+
 from aiogram import Bot
 from aiogram.types import (
     BotCommand,
+    BotCommandScope,
     BotCommandScopeAllPrivateChats,
     BotCommandScopeAllGroupChats,
 )
 
 
+# * Telegram language codes (uk, not the bot's ua locale)
+LANGUAGE_CODES = ("uk", "en", "ru")
+
+# Command -> description by the language code
+COMMANDS: Dict[str, Dict[str, str]] = {
+    "start": {
+        "uk": "Початок роботи з ботом",
+        "en": "Start working with the bot",
+        "ru": "Начало работы с ботом",
+    },
+    "help": {
+        "uk": "Отримати основні правила використання",
+        "en": "Get basic usage rules",
+        "ru": "Получить основные правила использования",
+    },
+    "menu": {
+        "uk": "Отримати головне меню",
+        "en": "Get main menu",
+        "ru": "Получить главное меню",
+    },
+    "moon": {
+        "uk": "Отримати фазу місяця",
+        "en": "Get moon phase",
+        "ru": "Получить фазу луны",
+    },
+    "weather": {
+        "uk": "Отримати прогноз погоди",
+        "en": "Get weather forecast",
+        "ru": "Получить прогноз погоды",
+    },
+    "profile": {
+        "uk": "Отримати профіль користувача",
+        "en": "Get user profile",
+        "ru": "Получить профиль пользователя",
+    },
+    "mailing": {
+        "uk": "Отримати меню розсилки / Підписатися або оновити розсилку",
+        "en": "Get mailing menu / Sign up for or update the newsletter",
+        "ru": "Получить меню рассылки / Подписаться на рассылку или обновить ее",
+    },
+    "goodbye": {
+        "uk": "Призупинити роботу з ботом",
+        "en": "Pause working with the bot",
+        "ru": "Приостановить работу с ботом",
+    },
+    # Group chats only
+    "group_mailing": {
+        "uk": "Підписатися або оновити розсилку",
+        "en": "Sign up for or update the newsletter",
+        "ru": "Подписаться на рассылку или обновить ее",
+    },
+    "unsubscribe_mailing": {
+        "uk": "Відписатися від розсилки",
+        "en": "Unsubscribe from the newsletter",
+        "ru": "Отписаться от рассылки",
+    },
+}
+
+PRIVATE_CHAT_COMMANDS = (
+    "start",
+    "help",
+    "menu",
+    "moon",
+    "weather",
+    "profile",
+    "mailing",
+    "goodbye",
+)
+# * "group_mailing" is the /mailing command with another description
+GROUP_CHAT_COMMANDS = (
+    "help",
+    "moon",
+    "weather",
+    "group_mailing",
+    "unsubscribe_mailing",
+)
+
+
 async def set_default_commands_for_(bot: Bot) -> None:
-    """Sets default bot commands for en, ua and ru languages."""
-    await _set_private_chats_commands_for_(bot)
-    await _set_group_chats_commands_for_(bot)
+    """Sets default bot commands for uk, en and ru languages."""
+    await _set_commands_for_(
+        bot, PRIVATE_CHAT_COMMANDS, BotCommandScopeAllPrivateChats()
+    )
+    await _set_commands_for_(
+        bot, GROUP_CHAT_COMMANDS, BotCommandScopeAllGroupChats()
+    )
 
 
-START_COMMAND = {
-    "uk": BotCommand(command="start", description="Початок роботи з ботом"),
-    "en": BotCommand(
-        command="start", description="Start working with the bot"
-    ),
-    "ru": BotCommand(command="start", description="Начало работы с ботом"),
-}
-
-HELP_COMMAND = {
-    "uk": BotCommand(
-        command="help", description="Отримати основні правила використання"
-    ),
-    "en": BotCommand(command="help", description="Get basic usage rules"),
-    "ru": BotCommand(
-        command="help", description="Получить основные правила использования"
-    ),
-}
-
-MOON_COMMAND = {
-    "uk": BotCommand(command="moon", description="Отримати фазу місяця"),
-    "en": BotCommand(command="moon", description="Get moon phase"),
-    "ru": BotCommand(command="moon", description="Получить фазу луны"),
-}
-
-WEATHER_COMMAND = {
-    "uk": BotCommand(command="weather", description="Отримати прогноз погоди"),
-    "en": BotCommand(command="weather", description="Get weather forecast"),
-    "ru": BotCommand(command="weather", description="Получить прогноз погоды"),
-}
-
-
-async def _set_private_chats_commands_for_(bot: Bot):
-    """Sets default bot commands for private chats."""
-    bot_commands = {
-        "uk": [
-            BotCommand(command="start", description="Початок роботи з ботом"),
-            HELP_COMMAND["uk"],
-            BotCommand(command="menu", description="Отримати головне меню"),
-            MOON_COMMAND["uk"],
-            WEATHER_COMMAND["uk"],
-            BotCommand(
-                command="profile", description="Отримати профіль користувача"
-            ),
-            BotCommand(
-                command="mailing",
-                description="Отримати меню розсилки / Підписатися або оновити розсилку",
-            ),
-            BotCommand(
-                command="goodbye", description="Призупинити роботу з ботом"
-            ),
-        ],
-        "en": [
-            BotCommand(
-                command="start", description="Start working with the bot"
-            ),
-            HELP_COMMAND["en"],
-            BotCommand(command="menu", description="Get main menu"),
-            MOON_COMMAND["en"],
-            WEATHER_COMMAND["en"],
-            BotCommand(command="profile", description="Get user profile"),
-            BotCommand(
-                command="mailing",
-                description="Get mailing menu / Sign up for or update the newsletter",
-            ),
-            BotCommand(
-                command="goodbye", description="Pause working with the bot"
-            ),
-        ],
-        "ru": [
-            BotCommand(command="start", description="Начало работы с ботом"),
-            HELP_COMMAND["ru"],
-            BotCommand(command="menu", description="Получить главное меню"),
-            MOON_COMMAND["ru"],
-            WEATHER_COMMAND["ru"],
-            BotCommand(
-                command="profile", description="Получить профиль пользователя"
-            ),
-            BotCommand(
-                command="mailing",
-                description="Получить меню рассылки / Подписаться на рассылку или обновить ее",
-            ),
-            BotCommand(
-                command="goodbye", description="Приостановить работу с ботом"
-            ),
-        ],
-    }
-    for language_code, commands in bot_commands.items():
+async def _set_commands_for_(
+    bot: Bot, commands: tuple, scope: BotCommandScope
+) -> None:
+    """Sets the given commands in every language for the given scope."""
+    for language_code in LANGUAGE_CODES:
         await bot.set_my_commands(
-            commands=commands,
-            scope=BotCommandScopeAllPrivateChats(),
+            commands=get_commands_by_(commands, language_code),
+            scope=scope,
             language_code=language_code,
         )
 
 
-async def _set_group_chats_commands_for_(bot: Bot):
-    """Sets default bot commands for group chats."""
-    bot_commands = {
-        "uk": [
-            HELP_COMMAND["uk"],
-            MOON_COMMAND["uk"],
-            WEATHER_COMMAND["uk"],
-            BotCommand(
-                command="mailing",
-                description="Підписатися або оновити розсилку",
-            ),
-            BotCommand(
-                command="unsubscribe_mailing ",
-                description="Відписатися від розсилки",
-            ),
-        ],
-        "en": [
-            HELP_COMMAND["en"],
-            MOON_COMMAND["en"],
-            WEATHER_COMMAND["en"],
-            BotCommand(
-                command="mailing",
-                description="Sign up for or update the newsletter",
-            ),
-            BotCommand(
-                command="unsubscribe_mailing ",
-                description="Unsubscribe from the newsletter",
-            ),
-        ],
-        "ru": [
-            HELP_COMMAND["ru"],
-            MOON_COMMAND["ru"],
-            WEATHER_COMMAND["ru"],
-            BotCommand(
-                command="mailing",
-                description="Подписаться на рассылку или обновить ее",
-            ),
-            BotCommand(
-                command="unsubscribe_mailing ",
-                description="Отписаться от рассылки",
-            ),
-        ],
-    }
-    for language_code, commands in bot_commands.items():
-        await bot.set_my_commands(
-            commands=commands,
-            scope=BotCommandScopeAllGroupChats(),
-            language_code=language_code,
+def get_commands_by_(commands: tuple, language_code: str) -> List[BotCommand]:
+    """Returns the bot commands with descriptions in the given language."""
+    return [
+        BotCommand(
+            command=name.replace("group_", "", 1),
+            description=COMMANDS[name][language_code],
         )
+        for name in commands
+    ]
