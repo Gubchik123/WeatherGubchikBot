@@ -15,6 +15,11 @@ router = Router()
 @before_handler_clear_state
 async def handle_help_command(message: Message, **kwargs):
     """Handles the /help command."""
+    await send_help_message_to_(message)
+
+
+async def send_help_message_to_(message: Message) -> None:
+    """Sends the help message for the private or group chat."""
     (
         await _send_private_help_message(message)
         if message.chat.type == "private"
@@ -62,7 +67,7 @@ async def _send_private_help_message(message: Message):
 
 async def _send_group_help_message(message: Message):
     """Sends a group help message."""
-    bot_me = await bot.get_me()
+    bot_me = await bot.me()
     await message.answer(
         _(
             "{bot_username} commands:\n"

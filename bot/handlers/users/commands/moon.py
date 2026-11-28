@@ -19,6 +19,11 @@ router = Router()
 @before_handler_clear_state
 async def handle_moon_command(message: Message, **kwargs):
     """Handles the /moon command."""
+    await send_moon_phase_by_(message)
+
+
+async def send_moon_phase_by_(message: Message) -> None:
+    """Sends the moon phase of the date from the command (or today)."""
     if len(message.text.strip().split(" ")[1:]) == 1:
         string_date = message.text.strip().split(" ")[1]
         try:
