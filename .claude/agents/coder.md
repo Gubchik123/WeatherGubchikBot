@@ -18,7 +18,7 @@ You implement one task in the WeatherGubchikBot Telegram bot (Python 3.11, aiogr
 - Bot texts — **English msgid inside `_()`** (`lazy_gettext as __` at module level), `.format()` after `_()`. New / changed texts → `pybabel extract` + `update` from `bot/`, translate in **both** `locales/ua` and `locales/ru` `.po` (no `#, fuzzy` left on lines you translated), `pybabel compile` (see `.claude/docs/i18n.md`).
 - A reply-button text changed → the `F.text.lower() == __(...)` filter that catches it changes too.
 - Users / mailings change only through `utils/db/crud/` functions (they keep `users_cache` / `mailings_cache` in sync).
-- Don't rename / move `utils.scheduler.send_mailing` or change its args, don't change the job id `mailing-<chat_id>` — stored jobs reference them.
+- Mailing is one in-memory job (`utils/scheduler.py:send_mailings`) reading `mailing` + `users` each run: subscription / time / time zone changes are DB writes only, nothing to reschedule.
 - A schema change → an Alembic migration in the same change (`alembic revision --autogenerate` on a test DB, then review it by hand); never `create_all` or manual SQL on prod.
 - Router order matters — keep `# !` comments; `other` is always last. Handlers called from `handlers/channels.py` take `**kwargs` and must work with `state=None`, `i18n=None`.
 - Parsing fix → change only that provider's module; check the real page (HTML / JSON fragment), keep the shared interface of `utils/weather/<provider>/__init__.py`.
