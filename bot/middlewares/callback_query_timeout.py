@@ -2,14 +2,15 @@ from datetime import datetime
 from typing import Optional, Dict, Any, Awaitable, Callable
 
 from aiogram.types import CallbackQuery
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.dispatcher.middlewares.base import BaseMiddleware
 
 
 class CallbackQueryTimeoutMiddleware(BaseMiddleware):
-    """Middleware for passing scheduler to handlers."""
+    """Middleware for ignoring buttons of too old messages."""
 
     def __init__(self, minutes: Optional[int] = 5):
-        """Calls the parent class constructor and sets the scheduler attribute."""
+        """Calls the parent class constructor and sets the timeout in minutes."""
         super().__init__()
         self._minutes = minutes
 
@@ -19,14 +20,19 @@ class CallbackQueryTimeoutMiddleware(BaseMiddleware):
         callback_query: CallbackQuery,
         data: Dict[str, Any],
     ) -> Any:
-        """Checks if the callback query message is older than the specified time."""
+        """Removes the buttons of a message older than the specified time
+        instead of handling the callback query."""
+        message = callback_query.message
         if (
-            callback_query.message.date.timestamp() + 60 * self._minutes
+            message is not None
+            and message.date.timestamp() + 60 * self._minutes
             < datetime.now().timestamp()
         ):
             await callback_query.answer("🕐")
-            await callback_query.message.edit_text(
-                callback_query.message.text, reply_markup=None
-            )
+            try:
+                # * Only the keyboard: editing the text would drop formatting
+                await message.edit_reply_markup(reply_markup=None)
+            except TelegramBadRequest:
+                pass  # Message is not modified / deleted / can't be edited
             return
         return await handler(callback_query, data)
