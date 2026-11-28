@@ -1,15 +1,16 @@
 from datetime import datetime
 from typing import Dict, Union, List, Optional
 
-from sqlalchemy import update
+from sqlalchemy import update, delete
 from pytz import timezone as tz
 from sqlalchemy.orm import Session
 from aiogram.types import User as TelegramUser
 
 from data.config import DEFAULT_TIMEZONE
 
-from ..models import User
+from ..models import User, Mailing, SearchLog
 from ..db import LocalSession, add_commit_and_refresh
+from .mailing import mailings_cache
 
 
 users_cache: Dict[int, User] = {}
@@ -80,11 +81,18 @@ def update_user_with_(user_chat_id: int, **fields) -> None:
 
 
 def delete_user_with_(user_chat_id: int) -> None:
-    """Deletes user with the given user chat id."""
+    """Deletes user with the given user chat id
+    (with the user's mailing and search logs)."""
     with LocalSession() as session:
-        user = _get_user_by_(session, user_chat_id)
-        session.delete(user)
+        # ! Foreign keys have no ON DELETE CASCADE in old databases:
+        # ! children first, otherwise deleting the user fails
+        for model, column in (
+            (SearchLog, SearchLog.user_id),
+            (Mailing, Mailing.id_user_id),
+            (User, User.chat_id),
+        ):
+            session.execute(delete(model).where(column == user_chat_id))
         session.commit()
 
-    if user_chat_id in users_cache:
-        del users_cache[user_chat_id]
+    users_cache.pop(user_chat_id, None)
+    mailings_cache.pop(user_chat_id, None)
