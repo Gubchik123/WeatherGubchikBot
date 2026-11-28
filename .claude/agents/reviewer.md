@@ -23,7 +23,7 @@ Read `CLAUDE.md` first: the rules below come from it, it wins if they differ.
 - Parsing: works for every period (now / today / tomorrow / week / fortnight / day number) and both one-day and many-days paths; `INFO` global state not split by an `await`.
 - Caches: users / mailings changed only through CRUD (`users_cache`, `mailings_cache` stay in sync).
 - Scheduler: `send_mailing` path / args and the `mailing-<chat_id>` id unchanged (stored jobs); time / timezone changes reschedule the job.
-- DB: a changed `models.py` → a migration (if Alembic exists) or a stated manual `ALTER TABLE`.
+- DB: a changed `models.py` → an Alembic migration in the same change (reviewed: renames, types, defaults, FK names of the old create_all database).
 - **Impact sweep.** A changed function / field / FSM key / callback data → grep every reader outside the diff and say for each «affected / not». Report it as a short table.
 
 **Project rules**

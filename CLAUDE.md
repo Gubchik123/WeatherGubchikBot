@@ -41,7 +41,8 @@ Pet / CV-проєкт автора (Микита, GitHub `Gubchik123`), репо
 ## Стек
 
 - Python 3.11 (venv), aiogram 3.4 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
-- SQLAlchemy 2 **sync** + `psycopg2`, PostgreSQL. Таблиці — `Base.metadata.create_all` при старті, **міграцій немає** (TODO в коді — перейти на async)
+- SQLAlchemy 2 **sync** + `psycopg2`, PostgreSQL (TODO — перейти на async, задача [async-db](docs/tasks/async-db.md))
+- Alembic — міграції; застосовуються автоматично при старті бота
 - APScheduler `AsyncIOScheduler` **у памʼяті** (без job store у БД) — одна задача розсилки кожні 15 хв (`utils/scheduler.py`)
 - `requests` + `beautifulsoup4` / `lxml` + `user-agent` — парсинг провайдерів; `matplotlib` — графік температури; `emoji`, `pytz`, `python-dotenv`
 - Деплой: **Railway** з гілки `master` (`Procfile` → `worker: python bot/run.py`), змінні оточення — Railway Variables. Гілка `origin/production` — стара (березень 2024), не використовується.
@@ -55,6 +56,20 @@ python bot/run.py     # з кореня репозиторію
 
 `.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL`, `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
 
+### Міграції БД
+
+Команди — з кореня репозиторію (URL — з `DATABASE_URL`):
+
+```bash
+alembic revision --autogenerate -m "add something"   # після зміни models.py; назва — англійською
+alembic upgrade head      # застосувати (бот і так робить це при старті)
+alembic current           # поточна ревізія БД
+alembic check             # чи збігаються моделі й БД
+alembic downgrade -1      # відкотити останню
+```
+
+Згенеровану міграцію **завжди переглядати** перед комітом (autogenerate не так розуміє перейменування, не бачить деяких змін типів / дефолтів). Міграція комітиться разом зі зміною моделі. Назви FK у старій БД — стандартні PostgreSQL (`<таблиця>_<колонка>_fkey`), її створив ще `create_all`.
+
 `python bot/run.py` кладе `bot/` у `sys.path`, тому **імпорти абсолютні відносно `bot/`**: `from data.config import ...`, `from utils.db.crud.user import ...`. Усередині пакетів handlers — відносні (`from ..menu import handle_menu`).
 
 Перевіряти зміни — на **тестовому боті** зі своїм токеном і БД. Прод-токен локально не запускати: два процеси з одним токеном конфліктують на polling, а розсилка з локальної БД піде реальним людям.
@@ -63,7 +78,7 @@ python bot/run.py     # з кореня репозиторію
 
 | Шлях | Призначення |
 |---|---|
-| `run.py` | `Dispatcher`, `scheduler` (`get_scheduler()`), глобальний error handler (`WeatherProviderServerError` → «сервер провайдера недоступний», решта → `send_message_about_error`), `on_startup` (`create_all`, старт scheduler, роутери, middlewares, команди, сповіщення адмінів), `run_polling` |
+| `run.py` | `Dispatcher`, `scheduler` (`get_scheduler()`), глобальний error handler (`WeatherProviderServerError` → «сервер провайдера недоступний», решта → `send_message_about_error`), `on_startup` (міграції `upgrade_db_to_head`, старт scheduler, роутери, middlewares, команди, сповіщення адмінів), `run_polling` |
 | `bot.py` | Екземпляр `Bot` (parse_mode=HTML) і `I18n` |
 | `data/config.py` | Змінні оточення й константи. `WEATHER_PROVIDERS` — **імена тек** у `utils/weather/`, `LANGUAGES` — `en` + імена тек у `locales/`, `MAILING_TIMES` — години розсилки |
 | `data/countries.py`, `data/emojis.py` | Прапори країн, емодзі |
@@ -80,7 +95,8 @@ python bot/run.py     # з кореня репозиторію
 | `filters/` | `IsAdmin`, `IsPrivateChatType` |
 | `states/` | FSM `StatesGroup`-и; `utils.py` — клас стану за поточним FSM-контекстом |
 | `utils/weather/` | Провайдери: `meteoprog/`, `meteofor/` — у кожного однаковий інтерфейс (`search.py` — `get_searched_data_with_`, `parsing.py` — `INFO`, `get_information_*`, `selected_info.py`); спільне — `request.py` (запит, помилки сервера), `selected_info.py` (база), `emoji.py`, `graph.py`; `__init__.py` — `get_weather_provider_module_by_(name)` |
-| `utils/db/` | `db.py` (`engine`, `LocalSession`, `Base`, `add_commit_and_refresh`), `models.py` (`User`, `SearchLog`, `WeatherProviderInfo`, `Mailing`), `crud/` (з кешами в памʼяті) |
+| `utils/db/` | `db.py` (`engine`, `LocalSession`, `Base`, `add_commit_and_refresh`), `models.py` (`User`, `SearchLog`, `WeatherProviderInfo`, `Mailing`), `crud/` (з кешами в памʼяті), `migrations.py` (`upgrade_db_to_head` — при старті; БД без `alembic_version`, створену ще `create_all`, спершу позначає ревізією `0001`) |
+| `migrations/` | Alembic: `env.py` (URL з `DATABASE_URL`, `IGNORED_TABLES` — `apscheduler_jobs` не чіпає), `versions/` (конфіг — `alembic.ini` у корені) |
 | `utils/scheduler.py` | `get_scheduler()` — scheduler у памʼяті з однією задачею `send_mailings` (хв 0, 15, 30, 45 UTC); `send_mailings(now)` — усі, у кого за **їхнім** поясом зараз `time_int:00` (вікно 15 хв), групує однакові прогнози (парсинг раз на групу), мова через `i18n.use_locale`, заблокував бота → `delete_user_with_` |
 | `utils/` | `admins.py` (`send_to_admins`, старт), `error.py` (помилка → адмінам + `traceback.txt`, користувачу — повідомлення), `bot_commands.py` (меню команд uk/en/ru), `decorators.py` (`command_argument_required`, `before_handler_clear_state`), `services.py`, `mock_user.py`, `logging.py` |
 | `locales/` | `messages.pot`, `ua/` і `ru/` → `LC_MESSAGES/messages.po` + `.mo` |
@@ -98,7 +114,7 @@ python bot/run.py     # з кореня репозиторію
 
 - **Кеші CRUD.** `users_cache`, `mailings_cache` (`utils/db/crud/`) живуть у памʼяті процесу. Змінювати користувачів / розсилки — тільки через функції CRUD (вони оновлюють кеш); зміна напряму в БД без перезапуску бота не буде видна.
 - **Розсилка — одна задача в памʼяті**, яка щоразу читає `mailing` + `users` з БД. Зміна часу, поясу, підписка / відписка — лише запис у БД (нічого не переплановувати). Пропущений запуск (бот лежав рівно в цей момент) не досилається. Таблиця `apscheduler_jobs` на проді — лишок старої схеми, бот її не читає.
-- **Схема БД — поки без міграцій** (задача [alembic-migrations](docs/tasks/alembic-migrations.md)). `create_all` створює лише нові таблиці; нова колонка в існуючій таблиці на проді сама не зʼявиться — потрібен ручний `ALTER TABLE` (сказати розробнику).
+- **Схема БД — тільки через Alembic** (ніяких `create_all` і ручних SQL), див. «Міграції БД».
 - **Провайдери визначаються за іменами тек** у `utils/weather/` (`WEATHER_PROVIDERS`), мови — за теками в `locales/`. Нова тека там = новий провайдер / мова в `/help`, `/weather` і валідації.
 - Код локалі — **`ua`** (тека й callback `btn_*_lang_ua`), хоча Telegram-команди в `bot_commands.py` ставляться з `language_code="uk"`. Не змішувати.
 - Синхронні `requests` і SQLAlchemy блокують event loop — для поточного навантаження ок, але не додавати довгих синхронних викликів у гарячі шляхи.
