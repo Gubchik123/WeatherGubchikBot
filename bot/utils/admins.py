@@ -1,11 +1,10 @@
 import logging
-from typing import Optional
 
 from aiogram import Bot
 from aiogram.types import FSInputFile
-from aiogram.client.default import DefaultBotProperties
 
-from data.config import ADMINS, BOT_TOKEN
+from bot import bot
+from data.config import ADMINS
 
 
 async def notify_admins_on_startup_of_(bot: Bot) -> None:
@@ -17,24 +16,14 @@ async def notify_admins_on_startup_of_(bot: Bot) -> None:
             logging.exception(err)
 
 
-async def send_to_admins(*messages: str, temp_bot: Optional[Bot] = None):
-    """Sends the given message to all admins"""
-    is_temp_bot_none = temp_bot is None
-
-    if is_temp_bot_none:
-        temp_bot = Bot(
-            token=BOT_TOKEN,
-            default=DefaultBotProperties(parse_mode="HTML"),
-        )
+async def send_to_admins(*messages: str) -> None:
+    """Sends the given messages to all admins
+    (a message ending with ".txt" is a path of a file to send)."""
     for admin_chat_id in ADMINS:
         for message in messages:
             if message.endswith(".txt"):
-                await temp_bot.send_document(
+                await bot.send_document(
                     admin_chat_id, document=FSInputFile(message)
                 )
             else:
-                await temp_bot.send_message(admin_chat_id, text=message)
-
-    if is_temp_bot_none:
-        await temp_bot.session.close()
-        del temp_bot
+                await bot.send_message(admin_chat_id, text=message)
