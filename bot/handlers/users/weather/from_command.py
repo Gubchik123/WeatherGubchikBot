@@ -17,16 +17,16 @@ async def handle_weather_command_with_arguments(message: Message):
     result = await is_weather_command_arguments_valid_(message.text.strip())
 
     if isinstance(result, ModuleType):
-        await send_weather_forecast_with_(
-            message, result, data=dict(result.INFO.__dict__)
-        )
+        # ! Copy before any await: INFO is shared by all requests
+        data = dict(result.INFO.__dict__)
+        await send_weather_forecast_with_(message, result, data=data)
         if message.chat.id not in ADMINS:
             asyncio.create_task(
                 send_to_admins(
                     f"ℹ️ '{message.chat.title or message.from_user.full_name}' "
                     f"{message.chat.type} "
                     f"(<code>{message.chat.id}</code>) got weather in "
-                    f"{result.INFO.city_title} ({result.INFO.time_title})."
+                    f"{data['city_title']} ({data['time_title']})."
                 )
             )
         return
