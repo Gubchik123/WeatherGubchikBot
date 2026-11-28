@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
 
 load_dotenv()
@@ -10,12 +11,16 @@ BOT_TOKEN = os.getenv("BOT_TOKEN")
 ADMINS = [
     int(admin_chat_id) for admin_chat_id in str(os.getenv("ADMINS")).split(",")
 ]
-SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL")  # Sync (Alembic)
-# The bot works with the database through asyncpg
+# Sync URL (Alembic, psycopg2); the bot itself uses asyncpg
+SQLALCHEMY_DATABASE_URL = str(os.getenv("DATABASE_URL")).replace(
+    "postgres://", "postgresql://", 1
+)
 ASYNC_DATABASE_URL = (
-    str(SQLALCHEMY_DATABASE_URL)
-    .replace("postgres://", "postgresql://", 1)
-    .replace("postgresql://", "postgresql+asyncpg://", 1)
+    make_url(SQLALCHEMY_DATABASE_URL)
+    .set(drivername="postgresql+asyncpg")
+    .render_as_string(hide_password=False)
+    if "://" in SQLALCHEMY_DATABASE_URL
+    else SQLALCHEMY_DATABASE_URL
 )
 
 BASE_DIR = Path(__file__).parent.parent
