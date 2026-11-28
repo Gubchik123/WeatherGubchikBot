@@ -4,7 +4,7 @@ from sqlalchemy import update, delete, select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from aiogram.types import User as TelegramUser
 
-from ..models import User, Mailing, SearchLog, get_local_now
+from ..models import User, Mailing, SearchLog
 from ..db import LocalSession, add_commit_and_refresh
 from .mailing import mailings_cache
 
@@ -30,7 +30,7 @@ async def create_user_by_(telegram_user: TelegramUser, **fields) -> User:
             full_name=telegram_user.full_name,
             weather_provider=fields.pop("weather_provider", "meteoprog"),
             **fields,
-            created=get_local_now(),
+            created=func.now(),
         )
     )
 
