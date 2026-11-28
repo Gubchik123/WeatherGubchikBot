@@ -99,6 +99,15 @@ async def send_weather_provider_server_error(
     await send_message_about_error(
         message,
         str(error),
-        error_place=f" {str(error.__class__)[8:-2]}",
+        error_place=f" {get_error_name_of_(error)}",
         message_to_user=False,
     )
+
+
+def get_error_name_of_(error: Exception) -> str:
+    """Returns the error class name for the admins
+    (with the module, if it's not a built-in one)."""
+    error_class = type(error)
+    if error_class.__module__ == "builtins":
+        return error_class.__qualname__
+    return f"{error_class.__module__}.{error_class.__qualname__}"

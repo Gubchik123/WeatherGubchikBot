@@ -16,6 +16,7 @@ from utils.weather.graph import get_generated_temp_graph_image
 from utils.error import (
     send_message_about_error,
     send_weather_provider_server_error,
+    get_error_name_of_,
 )
 
 
@@ -83,7 +84,7 @@ async def send_weather_forecast_with_(
             message,
             str(error),
             error_place=(
-                f" {str(error.__class__)[8:-2]} during parsing"
+                f" {get_error_name_of_(error)} during parsing"
                 f" {pformat(info or data)}"
             ),
         )

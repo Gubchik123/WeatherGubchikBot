@@ -8,6 +8,7 @@ from utils.admins import notify_admins_on_startup_of_
 from utils.error import (
     send_message_about_error,
     send_weather_provider_server_error,
+    get_error_name_of_,
 )
 from utils.weather.request import WeatherProviderServerError
 from utils.bot_commands import set_default_commands_for_
@@ -41,7 +42,7 @@ async def handle_all_errors(
         await send_weather_provider_server_error(message, error)
         return
     await send_message_about_error(
-        event, str(error), error_place=f" {str(error.__class__)[8:-2]}"
+        event, str(error), error_place=f" {get_error_name_of_(error)}"
     )
 
 
