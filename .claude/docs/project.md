@@ -21,7 +21,7 @@
 
 ## Для адміна (`ADMINS`)
 
-`/users`, `/users_count`, `/mailing_users`, `/mailing_users_count`, `/all`, `/all_count`, `/user <chat_id>`, `/channels`, `/channels_count`, `/amailing <chat_id>` (розсилка користувача: місто, час, період, звук), `/user_search_logs`, `/jobs`, `/jobs_count`, `/job`.
+`/users`, `/users_count`, `/mailing_users`, `/mailing_users_count`, `/all`, `/all_count`, `/user <chat_id>`, `/channels`, `/channels_count`, `/amailing <chat_id>` (розсилка користувача: місто, час, період, звук), `/user_search_logs`.
 Адмінам також приходять: старт бота, нові користувачі й підписки, прогнози з команд / inline, помилки (текст + `traceback.txt`; однакові повідомлення підряд не дублюються).
 
 ## Провайдери погоди
@@ -35,9 +35,11 @@
 
 ## Розсилка
 
-1. Підписка (`handlers/users/mailing/subscribe.py`, `from_command.py`): `Mailing` + `WeatherProviderInfo` (місто / період / тип провайдера, спільний для однакових запитів) і задача APScheduler `cron` на `hour=time_int` у часовому поясі користувача, id `mailing-<chat_id>`.
-2. Зміна часу / часового поясу → `job.reschedule(...)`; відписка → `scheduler.remove_job`.
-3. `utils/scheduler.py:send_mailing` — окремий `Bot` на кожну відправку, «📨», прогноз мовою користувача; `TelegramForbiddenError` → користувача видалено з БД; помилка провайдера / інша — адмінам, користувачу — коротке повідомлення.
+1. Підписка (`handlers/users/mailing/subscribe.py`, `from_command.py`) — лише записи в БД: `Mailing` (`time_int` — година за поясом користувача, `mute`) + `WeatherProviderInfo` (місто / період / тип провайдера, спільний для однакових запитів). Зміна часу / поясу / відписка — теж лише БД.
+2. `utils/scheduler.py`: одна задача APScheduler у памʼяті, хвилини 0 / 15 / 30 / 45 UTC (крок 15 хв — пояси на кшталт +5:30, +5:45). `send_mailings(now)` бере всі розсилки з користувачами і вибирає тих, у кого за **їхнім** поясом зараз `time_int`:00–:14 (літній / зимовий час — через pytz).
+3. Групує за однаковим прогнозом (`weather_provider_info_id`, провайдер, мова, `hourly`, `time_title`) — сайт парситься раз на групу. Кожному — «📨» і прогноз (у групах / каналах — з `@бот`), пауза 0,05 с між повідомленнями.
+4. `TelegramForbiddenError` → `delete_user_with_` (разом з розсилкою й історією пошуку); помилка парсингу — адмінам раз на групу, користувачам — коротке повідомлення про помилку; інша помилка відправки — адмінам.
+5. Пропущений запуск (бот перезапускався рівно в цей момент) не досилається (`misfire_grace_time` 10 хв лише на випадок затримки циклу).
 
 ## БД (`utils/db/models.py`)
 
@@ -45,4 +47,4 @@
 - `SearchLog` — історія міст користувача (місто, мова, лічильник) — кнопки останніх міст у пошуку.
 - `WeatherProviderInfo` — місто / час / тип для розсилки.
 - `Mailing` — PK = `users.chat_id`, `mute`, `city` (назва для показу), `time_int`, `time_title`, FK на `WeatherProviderInfo`.
-- `apscheduler_jobs` — таблиця APScheduler.
+- `apscheduler_jobs` — лишок старої розсилки (задача на кожного користувача), бот її більше не читає; видалити на проді, коли нова розсилка перевірена.

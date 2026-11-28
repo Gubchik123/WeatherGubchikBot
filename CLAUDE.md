@@ -42,7 +42,7 @@ Pet / CV-проєкт автора (Микита, GitHub `Gubchik123`), репо
 
 - Python 3.11 (venv), aiogram 3.4 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
 - SQLAlchemy 2 **sync** + `psycopg2`, PostgreSQL. Таблиці — `Base.metadata.create_all` при старті, **міграцій немає** (TODO в коді — перейти на async)
-- APScheduler `AsyncIOScheduler` з `SQLAlchemyJobStore` (таблиця `apscheduler_jobs` у тій самій БД або `SCHEDULER_DATABASE_URL`) — щоденна розсилка
+- APScheduler `AsyncIOScheduler` **у памʼяті** (без job store у БД) — одна задача розсилки кожні 15 хв (`utils/scheduler.py`)
 - `requests` + `beautifulsoup4` / `lxml` + `user-agent` — парсинг провайдерів; `matplotlib` — графік температури; `emoji`, `pytz`, `python-dotenv`
 - Деплой: **Railway** з гілки `master` (`Procfile` → `worker: python bot/run.py`), змінні оточення — Railway Variables. Гілка `origin/production` — стара (березень 2024), не використовується.
 
@@ -53,7 +53,7 @@ pip install -r requirements.txt
 python bot/run.py     # з кореня репозиторію
 ```
 
-`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL`, опційно `SCHEDULER_DATABASE_URL`, `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
+`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL`, `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
 
 `python bot/run.py` кладе `bot/` у `sys.path`, тому **імпорти абсолютні відносно `bot/`**: `from data.config import ...`, `from utils.db.crud.user import ...`. Усередині пакетів handlers — відносні (`from ..menu import handle_menu`).
 
@@ -63,25 +63,25 @@ python bot/run.py     # з кореня репозиторію
 
 | Шлях | Призначення |
 |---|---|
-| `run.py` | `Dispatcher`, `scheduler` (job store у БД, `misfire_grace_time` 15 хв), глобальний error handler, `on_startup` (`create_all`, старт scheduler, роутери, middlewares, команди, сповіщення адмінів), `run_polling` |
+| `run.py` | `Dispatcher`, `scheduler` (`get_scheduler()`), глобальний error handler (`WeatherProviderServerError` → «сервер провайдера недоступний», решта → `send_message_about_error`), `on_startup` (`create_all`, старт scheduler, роутери, middlewares, команди, сповіщення адмінів), `run_polling` |
 | `bot.py` | Екземпляр `Bot` (parse_mode=HTML) і `I18n` |
 | `data/config.py` | Змінні оточення й константи. `WEATHER_PROVIDERS` — **імена тек** у `utils/weather/`, `LANGUAGES` — `en` + імена тек у `locales/`, `MAILING_TIMES` — години розсилки |
 | `data/countries.py`, `data/emojis.py` | Прапори країн, емодзі |
-| `middlewares/` | `language.py` (`LanguageMiddleware`: мова з кнопки `btn_start_lang_*` / `btn_menu_lang_*`, далі з БД, далі з Telegram), `scheduler.py` (кладе `scheduler` у дані хендлера), `callback_query_timeout.py` (кнопка старша за 5 хв → «🕐», клавіатура знімається) |
+| `middlewares/` | `language.py` (`LanguageMiddleware`: мова з кнопки `btn_start_lang_*` / `btn_menu_lang_*`, далі з БД, далі з Telegram), `callback_query_timeout.py` (кнопка старша за 5 хв → «🕐», клавіатура знімається) |
 | `handlers/__init__.py` | `handlers_router`: `inline` → `channels` → `admins` → `users` |
 | `handlers/inline.py` | Inline-запит `мова провайдер місто період` → прогноз |
 | `handlers/channels.py` | Команди `/<cmd>@bot` у групах і каналах → ті самі хендлери, що й у приваті (з `state=None`, `i18n=None`) |
-| `handlers/admins/` | Команди адміна (`IsAdmin`): `users`, `channels`, `amailing` (`/amailing <chat_id>` — розсилка користувача), `search_logs`, `scheduler` (`/jobs`, `/job`) |
+| `handlers/admins/` | Команди адміна (`IsAdmin`): `users`, `channels`, `amailing` (`/amailing <chat_id>` — розсилка користувача), `search_logs` |
 | `handlers/users/` | `commands/` (по файлу на команду) → `menu` → `profile/` → `mailing/` → `weather/` → `other` (catch-all, **завжди останній**) — порядок позначено `# !` |
 | `handlers/users/weather/` | Пошук прогнозу (FSM `WeatherSearch`): місто → уточнення міста → період → `send.py` (текст + графік для кількох днів); `from_command.py` — `/weather` з аргументами (його ж валідатор використовує inline) |
-| `handlers/users/mailing/` | Підписка (FSM `MailingSubscription`), меню, відписка, `update/` (місто, період, час, звук), `from_command.py` — `/mailing` з аргументами |
-| `handlers/users/profile/` | Мова, часовий пояс (перепланує задачу розсилки), погодинний прогноз, історія пошуку, провайдер (зараз прихований) |
+| `handlers/users/mailing/` | Підписка (FSM `MailingSubscription`), меню, відписка, `update/` (місто, період, час, звук — FSM `MailingSetup`), `from_command.py` — `/mailing` з аргументами (повторна — замінює розсилку, користувач лишається). Лише записи в БД — задачу розсилки не чіпають |
+| `handlers/users/profile/` | Мова, часовий пояс, погодинний прогноз, історія пошуку, провайдер (зараз прихований) |
 | `keyboards/default/`, `keyboards/inline/` | Reply / inline клавіатури; `maker.py` — `make_keyboard`, `make_button` |
 | `filters/` | `IsAdmin`, `IsPrivateChatType` |
 | `states/` | FSM `StatesGroup`-и; `utils.py` — клас стану за поточним FSM-контекстом |
 | `utils/weather/` | Провайдери: `meteoprog/`, `meteofor/` — у кожного однаковий інтерфейс (`search.py` — `get_searched_data_with_`, `parsing.py` — `INFO`, `get_information_*`, `selected_info.py`); спільне — `request.py` (запит, помилки сервера), `selected_info.py` (база), `emoji.py`, `graph.py`; `__init__.py` — `get_weather_provider_module_by_(name)` |
 | `utils/db/` | `db.py` (`engine`, `LocalSession`, `Base`, `add_commit_and_refresh`), `models.py` (`User`, `SearchLog`, `WeatherProviderInfo`, `Mailing`), `crud/` (з кешами в памʼяті) |
-| `utils/scheduler.py` | `send_mailing(chat_id)` — задача розсилки (окремий тимчасовий `Bot`, мова користувача через `i18n.use_locale`, заблокував бота → користувача видалено) |
+| `utils/scheduler.py` | `get_scheduler()` — scheduler у памʼяті з однією задачею `send_mailings` (хв 0, 15, 30, 45 UTC); `send_mailings(now)` — усі, у кого за **їхнім** поясом зараз `time_int:00` (вікно 15 хв), групує однакові прогнози (парсинг раз на групу), мова через `i18n.use_locale`, заблокував бота → `delete_user_with_` |
 | `utils/` | `admins.py` (`send_to_admins`, старт), `error.py` (помилка → адмінам + `traceback.txt`, користувачу — повідомлення), `bot_commands.py` (меню команд uk/en/ru), `decorators.py` (`command_argument_required`, `before_handler_clear_state`), `services.py`, `mock_user.py`, `logging.py` |
 | `locales/` | `messages.pot`, `ua/` і `ru/` → `LC_MESSAGES/messages.po` + `.mo` |
 
@@ -89,8 +89,7 @@ python bot/run.py     # з кореня репозиторію
 
 - **Хендлери — тонкі**, логіка парсингу / БД — у `utils/`. Файл понад ~300 рядків або функція понад ~50 — розбити.
 - **Один модуль — один `router = Router()`**, збираються в `__init__.py` пакета через `include_routers(...)`. Порядок важливий: команди → конкретні хендлери → `other`. Місця, де порядок важливий, позначати `# ! ...`.
-- Хендлери: `async def handle_<what>(...)` + docstring одним рядком (`"""Handles the /start command."""`). Хендлери, що скидають стан, — з `@before_handler_clear_state` (і приймають `**kwargs`: їх викликають і з `channels.py`).
-- Функції з прийменником у кінці закінчуються на `_`: `get_user_by_(chat_id)`, `notify_admins_on_startup_of_(bot)`.
+- Хендлери: `async def handle_<what>(...)` + docstring одним рядком (`"""Handles the /start command."""`). Хендлери, що скидають стан, — з `@before_handler_clear_state` (і приймають `**kwargs`: їх викликають і з `channels.py`).- Функції з прийменником у кінці закінчуються на `_`: `get_user_by_(chat_id)`, `notify_admins_on_startup_of_(bot)`.
 - Callback data — рядки з префіксом `btn_` (`"btn_menu_lang_ua"`).
 - Type hints + docstring для всіх функцій; black-подібне форматування (~79 символів). Повідомлення — HTML (`<b>`, `<code>`, `<blockquote>`), не Markdown.
 - Нова змінна оточення → `data/config.py` (`os.getenv("NAME", "default")`), без хардкоду токенів / id.
@@ -98,7 +97,7 @@ python bot/run.py     # з кореня репозиторію
 ## Важливо
 
 - **Кеші CRUD.** `users_cache`, `mailings_cache` (`utils/db/crud/`) живуть у памʼяті процесу. Змінювати користувачів / розсилки — тільки через функції CRUD (вони оновлюють кеш); зміна напряму в БД без перезапуску бота не буде видна.
-- **Задачі розсилки зберігаються в БД** з id `mailing-<chat_id>` і посиланням на `utils.scheduler:send_mailing`. Перейменування / перенесення `send_mailing` або зміна її аргументів зламає вже збережені задачі всіх підписників — тільки свідомо й з планом міграції задач.
+- **Розсилка — одна задача в памʼяті**, яка щоразу читає `mailing` + `users` з БД. Зміна часу, поясу, підписка / відписка — лише запис у БД (нічого не переплановувати). Пропущений запуск (бот лежав рівно в цей момент) не досилається. Таблиця `apscheduler_jobs` на проді — лишок старої схеми, бот її не читає.
 - **Схема БД — поки без міграцій** (задача [alembic-migrations](docs/tasks/alembic-migrations.md)). `create_all` створює лише нові таблиці; нова колонка в існуючій таблиці на проді сама не зʼявиться — потрібен ручний `ALTER TABLE` (сказати розробнику).
 - **Провайдери визначаються за іменами тек** у `utils/weather/` (`WEATHER_PROVIDERS`), мови — за теками в `locales/`. Нова тека там = новий провайдер / мова в `/help`, `/weather` і валідації.
 - Код локалі — **`ua`** (тека й callback `btn_*_lang_ua`), хоча Telegram-команди в `bot_commands.py` ставляться з `language_code="uk"`. Не змішувати.
