@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from html import escape
 from datetime import datetime
 from itertools import groupby
 from typing import List, Optional, Tuple
@@ -56,7 +57,16 @@ async def send_mailings(now: Optional[datetime] = None) -> None:
 
     rows.sort(key=_get_forecast_key_of_)
     for _key, group in groupby(rows, key=_get_forecast_key_of_):
-        await _send_mailing_group(list(group))
+        group = list(group)
+        try:
+            await _send_mailing_group(group)
+        except Exception as error:  # * one group must not stop the others
+            logging.exception(error)
+            await _send_to_admins_safely(
+                f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
+                f"for <code>{group[0][1].chat_id}</code> and others"
+                f"\n\n{escape(str(error)[:1000])}"
+            )
 
 
 def _is_time_for_(row: MailingRow, now: datetime) -> bool:
@@ -118,11 +128,11 @@ async def _notify_about_group_error(
     mailing, user = rows[0]
     info = mailing.weather_provider_info
     logging.exception(error)
-    await send_to_admins(
+    await _send_to_admins_safely(
         f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
         f"for {len(rows)} user(s), e.g. <code>{user.chat_id}</code>\n\n"
-        f"{info.city} / {info.time!r} / {info.type} / {user.locale}\n\n"
-        f"{str(error)[:1000]}"
+        + escape(f"{info.city} / {info.time!r} / {info.type} / {user.locale}")
+        + f"\n\n{escape(str(error)[:1000])}"
     )
     for mailing, user in rows:
         with i18n.context(), i18n.use_locale(user.locale):
@@ -146,7 +156,17 @@ async def _send_to_(user: User, mailing: Mailing, texts: List[str]) -> None:
         delete_user_with_(user.chat_id)
     except Exception as error:
         logging.exception(error)
-        await send_to_admins(
+        await _send_to_admins_safely(
             f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
-            f"sending to <code>{user.chat_id}</code>\n\n{str(error)[:1000]}"
+            f"sending to <code>{user.chat_id}</code>"
+            f"\n\n{escape(str(error)[:1000])}"
         )
+
+
+async def _send_to_admins_safely(text: str) -> None:
+    """Sends the text to the admins; a failure is only logged
+    (the mailing must go on)."""
+    try:
+        await send_to_admins(text)
+    except Exception as error:
+        logging.exception(error)
