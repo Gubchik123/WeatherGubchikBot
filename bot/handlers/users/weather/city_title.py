@@ -4,7 +4,6 @@ from aiogram.types import Message, CallbackQuery
 from aiogram.utils.i18n import I18n, gettext as _
 
 from states.utils import get_state_class_by_
-from states.weather_search import WeatherSearch
 from utils.services import get_city_from_
 from utils.db.crud.user import get_user_by_
 from utils.weather import get_weather_provider_module_by_
@@ -50,7 +49,8 @@ async def check_city_callback_query(
 
         await event.answer(_("No matching cities found. Please try again."))
         await ask_about_city(event, i18n)
-        await state.set_state(WeatherSearch.city)
+        state_class = await get_state_class_by_(state)
+        await state.set_state(state_class.city)
         return
 
     await state.update_data(

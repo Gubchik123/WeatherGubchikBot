@@ -8,6 +8,7 @@ from aiogram.utils.i18n import I18n, gettext as _, lazy_gettext as __
 
 from states.weather_search import WeatherSearch
 from states.mailing_subscription import MailingSubscription
+from states.utils import get_state_class_by_
 from utils.decorators import before_handler_clear_state
 from utils.weather import get_weather_provider_module_by_
 from utils.db.crud.user import get_user_by_
@@ -39,6 +40,15 @@ async def handle_weather(
 
 
 @router.callback_query(F.data == "btn_retry_weather_city")
+async def handle_retry_city(
+    callback_query: CallbackQuery, state: FSMContext, i18n: I18n
+):
+    """Asks for the city again (back from the list of found cities)."""
+    await ask_about_city(callback_query, i18n)
+    state_class = await get_state_class_by_(state)
+    await state.set_state(state_class.city)
+
+
 async def ask_about_city(event: Union[Message, CallbackQuery], i18n: I18n):
     """Asks user to enter the city name."""
     if isinstance(event, Message):

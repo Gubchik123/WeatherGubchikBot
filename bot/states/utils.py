@@ -16,6 +16,7 @@ async def get_state_class_by_(
     if current_state:
         return {
             "WeatherSearch": WeatherSearch,
+            "MailingSetup": MailingSetup,
             "MailingSubscription": MailingSubscription,
         }.get(current_state.split(":")[0])
     return MailingSetup  # * because this one is always the first and the last state
