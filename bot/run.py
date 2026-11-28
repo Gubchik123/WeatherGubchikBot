@@ -3,7 +3,7 @@ from typing import Union
 from aiogram import Dispatcher, F
 from aiogram.types import ErrorEvent, Message, CallbackQuery
 
-from utils.db.db import Base, engine
+from utils.db.migrations import upgrade_db_to_head
 from utils.admins import notify_admins_on_startup_of_
 from utils.error import (
     send_message_about_error,
@@ -48,7 +48,7 @@ async def handle_all_errors(
 @dispatcher.startup()
 async def on_startup() -> None:
     """Runs useful functions on bot startup."""
-    Base.metadata.create_all(bind=engine)
+    upgrade_db_to_head()  # * Schema only via Alembic migrations
 
     scheduler.start()
     scheduler.print_jobs()
