@@ -1,11 +1,13 @@
 from typing import Union
 
 from aiogram import Router, F
+from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message, CallbackQuery
 from aiogram.utils.i18n import I18n, gettext as _, lazy_gettext as __
 
 from states.weather_search import WeatherSearch
+from states.mailing_subscription import MailingSubscription
 from utils.decorators import before_handler_clear_state
 from utils.weather import get_weather_provider_module_by_
 from utils.db.crud.user import get_user_by_
@@ -78,7 +80,13 @@ async def update_keyboard_with_all_user_search_cities(
     )
 
 
-@router.message(IsPrivateChatType(), WeatherSearch.city, F.text)
+# ! Only while a city is expected: in the period step a typed day number
+# ! must reach check_period_message
+@router.message(
+    IsPrivateChatType(),
+    StateFilter(WeatherSearch.city, MailingSubscription.city),
+    F.text,
+)
 async def check_city_message(message: Message, i18n: I18n, state: FSMContext):
     """Requests search city and checks it."""
     current_state = await state.get_state()
