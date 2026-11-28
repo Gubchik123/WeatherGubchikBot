@@ -29,7 +29,9 @@ class User(Base):
     timezone = Column(String(32), nullable=False, default=DEFAULT_TIMEZONE)
     weather_provider = Column(String(12), nullable=False, default="meteoprog")
     hourly = Column(Boolean, nullable=False, default=False)
-    created = Column(DateTime, default=datetime.now(tz(DEFAULT_TIMEZONE)))
+    created = Column(
+        DateTime, default=lambda: datetime.now(tz(DEFAULT_TIMEZONE))
+    )
     # One-to-many relationship with SearchLog
     search_logs = relationship(
         "SearchLog",
