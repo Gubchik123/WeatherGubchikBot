@@ -37,7 +37,7 @@ async def get_mailing_data_by_(args: List[str]) -> Union[dict, str]:
     data = await _get_search_data_by_(language, provider, city, period)
     if isinstance(data, str):
         return data
-    if not time_int.isdigit() or int(time_int) not in MAILING_TIMES:
+    if not time_int.isdecimal() or int(time_int) not in MAILING_TIMES:
         return "time"
     if mute not in MUTE_VALUES and mute not in NOT_MUTE_VALUES:
         return "mute"
