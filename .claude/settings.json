@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(pip install -r requirements.txt)",
+      "Bash(pip show:*)",
+      "Bash(python -m py_compile:*)",
+      "Bash(python --version)",
+      "Bash(pybabel:*)"
+    ],
+    "deny": [
+      "Bash(git reset --hard:*)",
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Edit(./.env)",
+      "Edit(./**/.env)",
+      "Bash(cat .env:*)",
+      "Bash(type .env:*)"
+    ]
+  }
+}
