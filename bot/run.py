@@ -7,7 +7,11 @@ from apscheduler.jobstores.sqlalchemy import SQLAlchemyJobStore
 
 from utils.db.db import Base, engine
 from utils.admins import notify_admins_on_startup_of_
-from utils.error import send_message_about_error
+from utils.error import (
+    send_message_about_error,
+    send_weather_provider_server_error,
+)
+from utils.weather.request import WeatherProviderServerError
 from utils.bot_commands import set_default_commands_for_
 from middlewares import (
     LanguageMiddleware,
@@ -47,6 +51,10 @@ async def handle_all_errors(
 ):
     """Handles all errors."""
     error = error_event.exception
+    if isinstance(error, WeatherProviderServerError):
+        message = event if isinstance(event, Message) else event.message
+        await send_weather_provider_server_error(message, error)
+        return
     await send_message_about_error(
         event, str(error), error_place=f" {str(error.__class__)[8:-2]}"
     )
