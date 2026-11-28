@@ -1,3 +1,4 @@
+import asyncio
 from typing import Tuple, Union
 from collections import OrderedDict
 
@@ -5,7 +6,10 @@ import aiohttp
 from emoji import emojize
 from bs4 import BeautifulSoup
 
+from data.config import REQUEST_TIMEOUT
+
 from .parsing import INFO
+from ..request import WeatherProviderServerError
 
 
 async def get_searched_data_with_(
@@ -30,11 +34,18 @@ async def get_searched_data_with_(
 
 async def _fetch_search_page_with_(user_input: str) -> str:
     """Returns response text from search page by the given user input text."""
-    async with aiohttp.ClientSession() as session:
-        async with session.get(
-            f"{INFO.site_domain}/search/{user_input}/"
-        ) as response:
-            return await response.text()
+    url = f"{INFO.site_domain}/search/{user_input}/"
+    try:
+        async with aiohttp.ClientSession(
+            timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT)
+        ) as session:
+            async with session.get(url) as response:
+                return await response.text()
+    except (asyncio.TimeoutError, aiohttp.ClientConnectionError) as error:
+        raise WeatherProviderServerError(
+            f"No response from the weather provider ({error.__class__.__name__}):"
+            f"\n{url=}"
+        ) from error
 
 
 def _parse_catalog_items_from_(text: str, lang_code: str) -> BeautifulSoup:
