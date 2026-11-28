@@ -53,7 +53,7 @@ pip install -r requirements.txt
 python bot/run.py     # з кореня репозиторію
 ```
 
-`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL`, опційно `SCHEDULER_DATABASE_URL`, `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
+`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL`, опційно `SCHEDULER_DATABASE_URL`, `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
 
 `python bot/run.py` кладе `bot/` у `sys.path`, тому **імпорти абсолютні відносно `bot/`**: `from data.config import ...`, `from utils.db.crud.user import ...`. Усередині пакетів handlers — відносні (`from ..menu import handle_menu`).
 
