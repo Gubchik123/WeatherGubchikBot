@@ -40,8 +40,8 @@ Pet / CV-проєкт автора (Микита, GitHub `Gubchik123`), репо
 
 ## Стек
 
-- Python 3.11 (venv; **свіжий 3.11.x** — на 3.11.4 aiogram 3.34 не імпортується через баг `typing`, на 3.11.18 працює), aiogram 3.34 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
-- SQLAlchemy 2 **async** (`AsyncSession`) + `asyncpg`, PostgreSQL. Усі запити до БД — `await`. `psycopg2` — лише для Alembic (міграції синхронні)
+- Python 3.14 (venv; `.python-version` — його ж бере Railway), aiogram 3.34 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
+- SQLAlchemy 2 **async** (`AsyncSession`) + `asyncpg`, PostgreSQL. Усі запити до БД — `await`. `psycopg2-binary` — лише для Alembic (міграції синхронні)
 - Alembic — міграції; застосовуються автоматично при старті бота
 - APScheduler `AsyncIOScheduler` **у памʼяті** (без job store у БД) — одна задача розсилки кожні 15 хв (`utils/scheduler.py`)
 - `requests` + `beautifulsoup4` / `lxml` + `user-agent` — парсинг провайдерів; `matplotlib` — графік температури; `emoji`, `pytz`, `python-dotenv`
