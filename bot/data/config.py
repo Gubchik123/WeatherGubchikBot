@@ -48,3 +48,7 @@ MAILING_TIMES = [6, 9, 12, 15, 18, 21]
 
 # Seconds to wait for a weather provider site before giving up
 REQUEST_TIMEOUT = int(os.getenv("REQUEST_TIMEOUT") or 15)
+
+# "1" — the bot works on the Telegram test server (a test account and a bot
+# from the test @BotFather): widgets are allowed there for every bot
+TELEGRAM_TEST_SERVER = os.getenv("TELEGRAM_TEST_SERVER") == "1"
