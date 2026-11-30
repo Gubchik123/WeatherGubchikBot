@@ -34,7 +34,7 @@ async def main():
     check("group /help", any(t and "test_bot" in t and "parsing" not in t and "meteoprog" in t for t in T.texts(G)), T.texts(G))
 
     T.clear()
-    await h.send(U, "/moon@test_bot", chat_id=G)
+    await h.send(U, "/moon@test_bot 01.01.2026", chat_id=G)  # cached date
     check("group /moon", len(T.texts(G)) >= 2 and not errors_sent(), T.texts())
 
     T.clear()
