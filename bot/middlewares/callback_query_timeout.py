@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional, Dict, Any, Awaitable, Callable
 
-from aiogram.types import CallbackQuery
+from aiogram.types import CallbackQuery, InaccessibleMessage
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.dispatcher.middlewares.base import BaseMiddleware
 
@@ -23,6 +23,10 @@ class CallbackQueryTimeoutMiddleware(BaseMiddleware):
         """Removes the buttons of a message older than the specified time
         instead of handling the callback query."""
         message = callback_query.message
+        if isinstance(message, InaccessibleMessage):
+            # * Deleted or too old: nothing to edit, only answer
+            await callback_query.answer("🕐")
+            return
         if (
             message is not None
             and message.date.timestamp() + 60 * self._minutes
