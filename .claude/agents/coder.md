@@ -5,7 +5,7 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 ---
 
-You implement one task in the WeatherGubchikBot Telegram bot (Python 3.11, aiogram 3.4, sync SQLAlchemy 2 + psycopg2, APScheduler with a DB job store, requests + BeautifulSoup parsing of meteoprog / meteofor). The task text you get is the plan: follow it; if something in it is unclear or contradicts the code / `CLAUDE.md` — stop and say so instead of guessing.
+You implement one task in the WeatherGubchikBot Telegram bot (Python 3.11, aiogram 3.34, async SQLAlchemy 2 + asyncpg, Alembic, one in-memory APScheduler mailing job, requests + BeautifulSoup parsing of meteoprog / meteofor). The task text you get is the plan: follow it; if something in it is unclear or contradicts the code / `CLAUDE.md` — stop and say so instead of guessing.
 
 ## Before coding
 

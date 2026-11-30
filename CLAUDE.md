@@ -40,7 +40,7 @@ Pet / CV-проєкт автора (Микита, GitHub `Gubchik123`), репо
 
 ## Стек
 
-- Python 3.11 (venv), aiogram 3.4 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
+- Python 3.11 (venv; **свіжий 3.11.x** — на 3.11.4 aiogram 3.34 не імпортується через баг `typing`, на 3.11.18 працює), aiogram 3.34 (`aiogram[i18n]`) — Router-и, FSM (MemoryStorage), middlewares
 - SQLAlchemy 2 **async** (`AsyncSession`) + `asyncpg`, PostgreSQL. Усі запити до БД — `await`. `psycopg2` — лише для Alembic (міграції синхронні)
 - Alembic — міграції; застосовуються автоматично при старті бота
 - APScheduler `AsyncIOScheduler` **у памʼяті** (без job store у БД) — одна задача розсилки кожні 15 хв (`utils/scheduler.py`)
@@ -86,7 +86,7 @@ alembic downgrade -1      # відкотити останню
 | `handlers/__init__.py` | `handlers_router`: `inline` → `channels` → `admins` → `users` |
 | `handlers/inline.py` | Inline-запит `мова провайдер місто період` → прогноз |
 | `handlers/channels.py` | Команди `/<cmd>@bot` у групах і каналах → ті самі функції, що й у приваті (`send_help_message_to_`, `send_moon_phase_by_`, `handle_*_command_with_arguments`) |
-| `handlers/admins/` | Команди адміна (`IsAdmin`): `users`, `channels`, `amailing` (`/amailing <chat_id>` — розсилка користувача), `search_logs` |
+| `handlers/admins/` | Команди адміна (`IsAdmin`): `users`, `channels`, `amailing` (`/amailing <chat_id>` — розсилка користувача), `search_logs`, `widget` (прототип віджетів: `/widget <аргументи /weather> [hourly]`, `/widget_check`, відповідь на `widget_query`) |
 | `handlers/users/` | `commands/` (по файлу на команду) → `menu` → `profile/` → `mailing/` → `weather/` → `other` (catch-all, **завжди останній**) — порядок позначено `# !` |
 | `handlers/users/weather/` | Пошук прогнозу (FSM `WeatherSearch`): місто → уточнення міста → період → `send.py` (текст + графік для кількох днів); `from_command.py` — `/weather` з аргументами (валідація — `utils/commands.py`, її ж використовує inline) |
 | `handlers/users/mailing/` | Підписка (FSM `MailingSubscription`), меню, відписка, `update/` (місто, період, час, звук — FSM `MailingSetup`), `from_command.py` — `/mailing` з аргументами (повторна — замінює розсилку, користувач лишається). Лише записи в БД — задачу розсилки не чіпають |
@@ -98,6 +98,7 @@ alembic downgrade -1      # відкотити останню
 | `utils/db/` | `db.py` (async `engine`, `LocalSession` — `async_sessionmaker(expire_on_commit=False)`, `Base`, `add_commit_and_refresh`), `models.py` (`User`, `SearchLog`, `WeatherProviderInfo`, `Mailing`; FK на `users` — `ON DELETE CASCADE`), `crud/` (усе `async`, з кешами в памʼяті), `migrations.py` (`upgrade_db_to_head` — при старті; БД без `alembic_version`, створену ще `create_all`, спершу позначає ревізією `0001`) |
 | `migrations/` | Alembic: `env.py` (URL з `DATABASE_URL`, `IGNORED_TABLES` — `apscheduler_jobs` не чіпає), `versions/` (конфіг — `alembic.ini` у корені) |
 | `utils/scheduler.py` | `get_scheduler()` — scheduler у памʼяті з однією задачею `send_mailings` (хв 0, 15, 30, 45 UTC); `send_mailings(now)` — усі, у кого за **їхнім** поясом зараз `time_int:00` (вікно 15 хв), групує однакові прогнози (парсинг раз на групу), мова через `i18n.use_locale`, заблокував бота → `delete_user_with_` |
+| `utils/widgets/` | HTML-віджети (Bot API 10.4, прототип): `weather.py` — віджет з даних прогнозу (`forecast.py`): дані — JSON у HTML, JS малює й перемикає вкладки локально; `get_widget_size` / `is_widget_size_ok` (≤ 32 KB, ≤ 4 KB після zlib 9); `check.py` — діагностичний віджет |
 | `utils/` | `commands.py` (аргументи `/weather`, `/mailing`, inline → дані пошуку або ключ помилки + тексти помилок), `mailing.py` (`subscribe_or_update_mailing_by_` — `/mailing` з аргументами), `admins.py` (`send_to_admins` — основним `bot`, старт), `error.py` (помилка → адмінам + `traceback.txt`, користувачу — повідомлення), `bot_commands.py` (меню команд uk/en/ru), `decorators.py` (`command_argument_required`, `before_handler_clear_state`), `services.py`, `mock_user.py`, `logging.py` |
 | `locales/` | `messages.pot`, `ua/` і `ru/` → `LC_MESSAGES/messages.po` + `.mo` |
 
