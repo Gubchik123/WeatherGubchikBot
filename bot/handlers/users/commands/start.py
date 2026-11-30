@@ -36,7 +36,7 @@ async def handle_start_command(message: Message, **kwargs):
                     f"🆕👤 {user.full_name} - @{user.username} (<code>{user.id}</code>)."
                 )
             )
-    except IntegrityError:  # psycopg2.errors.UniqueViolation
+    except IntegrityError:  # The user already exists
         await _greet_user(message, message.from_user.full_name)
 
 

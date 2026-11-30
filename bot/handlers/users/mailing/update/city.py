@@ -100,7 +100,9 @@ async def _handle_update_mailing_city(
     event: Union[Message, CallbackQuery], city: str, city_title: str
 ):
     """Updates the mailing city."""
-    await update_mailing_city(event.from_user.id, city=city, city_title=city_title)
+    await update_mailing_city(
+        event.from_user.id, city=city, city_title=city_title
+    )
 
     if isinstance(event, CallbackQuery):
         await event.answer(

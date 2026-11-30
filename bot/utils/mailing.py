@@ -11,7 +11,9 @@ from .db.crud.mailing import (
 from .db.crud.user import get_user_by_, create_user_by_, update_user_with_
 
 
-async def subscribe_or_update_mailing_by_(message: Message, data: dict) -> None:
+async def subscribe_or_update_mailing_by_(
+    message: Message, data: dict
+) -> None:
     """Subscribes or updates (replaces) the mailing of the message chat.
     The user and their settings are kept."""
     user = await _get_or_create_user_by_(message, data)

@@ -49,7 +49,9 @@ async def send_mailings(now: Optional[datetime] = None) -> None:
     """Sends the mailing to everyone whose local mailing time is now."""
     now = now or datetime.now(utc)
     rows = [
-        row for row in await get_mailings_with_users() if _is_time_for_(row, now)
+        row
+        for row in await get_mailings_with_users()
+        if _is_time_for_(row, now)
     ]
     if not rows:
         return

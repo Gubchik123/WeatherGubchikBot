@@ -16,7 +16,9 @@ async def handle_toggle_hourly(callback_query: CallbackQuery):
     user = await get_user_by_(callback_query.from_user.id)
     new_hourly_value = not user.hourly
 
-    await update_user_with_(callback_query.from_user.id, hourly=new_hourly_value)
+    await update_user_with_(
+        callback_query.from_user.id, hourly=new_hourly_value
+    )
 
     message = (
         _(
