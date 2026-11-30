@@ -15,10 +15,27 @@
    - 3.31: `parse_mode` / `DefaultBotProperties` застосовуються до більшої кількості методів — перевірити, чи не зʼявилось подвійного HTML-екранування / помилок у `answer_photo` тощо.
 3. Виправити все, що зламалось; прибрати застарілі імпорти (deprecation warnings у логах при старті).
 
+## Стан (30.11.2026)
+
+Зроблено: `aiogram[i18n]==3.34.0` (тягне pydantic 2.14, aiohttp 3.14). Код бота **правити не довелось** — 57 перевірок `checks/` проходять, deprecation-попереджень від aiogram немає (`PYTHONWARNINGS=default`).
+
+**⚠️ Python:** на 3.11.4 (локальний venv розробника) aiogram 3.34 падає при імпорті — `TypeError: unhashable type: 'FailFast'` у `typing` (баг старого 3.11, від версії pydantic не залежить). На 3.11.18 працює. Локально — перестворити venv на свіжому 3.11; Railway за `.python-version` = `3.11` бере свіжий.
+
+Changelog 3.5–3.34 пройдено; що могло зачепити й чому ні:
+- 3.7: `Bot(parse_mode=...)` прибрано — у нас уже `DefaultBotProperties`.
+- 3.34: `bot.me()` → `BotFullInfo` — використовуємо лише `.username` (`send.py`, `channels.py`, `help.py`, `scheduler.py`), анотацій `User` немає. `CallbackQuery.inline_message_id` замість `message` — лише якщо ввімкнути `callback_query_mode` у `set_my_settings`, ми не вмикаємо.
+- 3.33: фільтри, що повертають awaitable, → `TypeError` — `IsAdmin` / `IsPrivateChatType` з `async def __call__`, лямбда-фільтрів немає; `dp.update.filter` не використовуємо; `CallbackData` не використовуємо.
+- 3.32: enum-и стали `StrEnum` — f-рядок дає значення (`private`), як і раніше з рядковим `chat.type` в адмінських повідомленнях.
+- `CallbackQuery.message` може бути `InaccessibleMessage` (видалене / дуже старе, `date=0`; так було й у 3.4.1) — `CallbackQueryTimeoutMiddleware` тепер лише відповідає «🕐» замість `edit_reply_markup` (якого в нього немає).
+- 3.11 `reply_to_message_id`, 3.17 `hide_url`, 3.27 `CommandStart`, 3.30–3.31 `receiver_user_id` — не використовуємо.
+- i18n (`I18n`, `SimpleI18nMiddleware`, `LookupError`) — змін, що нас зачіпають, немає.
+
+Віджети (3.32+, Bot API 10.4): `bot.send_widget(chat_id, html, width, height, chat_data, public_data, caption, allow_queries, ...)`, `edit_message_widget_data`, `answer_widget_query`; оновлення `widget_query` (див. [widget-spike](widget-spike.md)).
+
 ## Відкриті питання
 
-- Оновлювати одразу до 3.34 чи поетапно (3.29 → 3.32 → 3.34) з перевіркою на тестовому боті між кроками? Рекомендую одразу, але з повним проходом changelog (пункт 2).
-- Розділи changelog 3.5–3.17 ще не прочитані — там можуть бути інші несумісності.
+- ~~Одразу чи поетапно~~ — одразу (розробник, 30.11.2026).
+- Перевірити на тестовому боті (пункт «Готово, коли»).
 
 ## Готово, коли
 
