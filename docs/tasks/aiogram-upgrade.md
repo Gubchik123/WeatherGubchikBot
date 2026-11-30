@@ -6,7 +6,7 @@
 
 ## Що буде зроблено
 
-1. `requirements.txt`: `aiogram[i18n]==3.34.*` (мінімум Python 3.11 — як у нас, `.python-version` з [quick-fixes](quick-fixes.md)); оновити залежності, що тягне aiogram (pydantic ≥ 2.8).
+1. `requirements.txt`: `aiogram[i18n]==3.34.*` (мінімум Python 3.11 — як у нас, `.python-version` уже є); оновити залежності, що тягне aiogram (pydantic ≥ 2.8).
 2. Пройти changelog **усіх** версій 3.5–3.34 (https://docs.aiogram.dev/en/latest/changelog.html) і виписати сюди, що зачіпає наш код. Уже відомо (переказ changelog, перевірити):
    - 3.34: `Bot.me()` / `get_me()` повертають `BotFullInfo`, а не `User` — анотації й використання (`bot_me.username`) у `send.py`, `channels.py`, `scheduler.py`; `CallbackQuery` може мати `inline_message_id` замість `message` (залежить від `callback_query_mode` у `setMySettings`, за замовчуванням — як раніше?) — `CallbackQueryTimeoutMiddleware` і всі `callback_query.message...`.
    - 3.33: кореневі фільтри `dp.update.filter(...)` тепер діють; фільтри, що повертають awaitable, — `TypeError`.
