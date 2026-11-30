@@ -19,7 +19,7 @@
 
 Зроблено: `aiogram[i18n]==3.34.0` (тягне pydantic 2.14, aiohttp 3.14). Код бота **правити не довелось** — 57 перевірок `checks/` проходять, deprecation-попереджень від aiogram немає (`PYTHONWARNINGS=default`).
 
-**⚠️ Python:** на 3.11.4 (локальний venv розробника) aiogram 3.34 падає при імпорті — `TypeError: unhashable type: 'FailFast'` у `typing` (баг старого 3.11, від версії pydantic не залежить). На 3.11.18 працює. Локально — перестворити venv на свіжому 3.11; Railway за `.python-version` = `3.11` бере свіжий.
+**Python:** на 3.11.4 aiogram 3.34 падає при імпорті (`unhashable type: 'FailFast'` — баг старого 3.11), тому разом переходимо на 3.14 — [python-upgrade](python-upgrade.md).
 
 Changelog 3.5–3.34 пройдено; що могло зачепити й чому ні:
 - 3.7: `Bot(parse_mode=...)` прибрано — у нас уже `DefaultBotProperties`.
