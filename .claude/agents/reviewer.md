@@ -31,7 +31,7 @@ Read `CLAUDE.md` first: the rules below come from it, it wins if they differ.
 - No hardcoded tokens / ids — `data/config.py`.
 - Thin handlers, logic in `utils/`; files over ~300 lines, functions over ~50 — flag them.
 - Code style as around it: type hints, one-line docstrings, names like `get_user_by_(chat_id)`, callback data `btn_...`, HTML messages.
-- Run `python -m py_compile` on changed `.py` files and report the result.
+- Run `python -m py_compile` on changed `.py` files and `bash checks/run.sh` (fake Telegram + a test PostgreSQL, see `checks/README.md`; locally `CHECK_PG=postgresql://postgres@localhost:<port>` and `PG_BIN=<folder with createdb>`); report both. A changed behaviour without a check in `checks/` — 🟡.
 
 **Docs vs code** — every mismatch is 🟡 (with the doc's `file:line` and what it says vs what the code does now)
 - `grep` `CLAUDE.md`, `.claude/docs/`, `docs/` for names the diff touched (functions, files, commands, env vars).
@@ -49,4 +49,4 @@ Answer in Russian, short. Findings sorted by severity:
 🟢 Nit — …
 ```
 
-Then one line: `py_compile: ok / errors`. If nothing found — say so plainly, don't invent findings. Don't praise, don't summarize the change.
+Then one line: `py_compile: ok / errors; checks: N OK, M FAIL (or not run — why)`. If nothing found — say so plainly, don't invent findings. Don't praise, don't summarize the change.

@@ -28,7 +28,9 @@
 
 - `utils/weather/meteoprog/` і `utils/weather/meteofor/` — однаковий інтерфейс, тож хендлери працюють з модулем, який повертає `get_weather_provider_module_by_(user.weather_provider)`.
   - `search.py` → `get_searched_data_with_(city, lang)` → `(result, is_match_100)`: точний збіг — URL-частина міста; кілька — список для вибору; нічого — порожньо.
-  - `parsing.py` → `INFO` (обраний запит, `SelectedInfo`), `get_information_about_weather_by_(data)` і `get_information_for_now / _about_one_day / _about_many_days`, `MAX_TEMPS` / `MIN_TEMPS` для графіка.
+  - `parsing` → `INFO` (обраний запит, `SelectedInfo`), `get_information_about_weather_by_(data)` і `get_information_for_now / _about_one_day / _about_many_days`, `MAX_TEMPS` / `MIN_TEMPS` для графіка.
+  - meteoprog: `parsing/` — пакет; `get_forecast_by_(data)` повертає dataclass з `utils/weather/forecast.py` (`NowForecast`, `HourlyForecast`, `DayForecast`, `ManyDaysForecast`), текст — `utils/weather/render.py` (`get_text_by_`). Основа для віджетів: інший вигляд тих самих даних.
+  - meteofor: старий `parsing.py`; на 28.11.2026 en-сайт віддає 403 (Cloudflare), а в ua / ru «зараз», тиждень і два тижні падають (`AttributeError`). Вибір провайдера прихований, тож туди потрапляє лише той, у кого в БД лишився `meteofor`.
 - `utils/weather/request.py`: `get_soup_by_` (сторінка), `get_fragment_soup_by_` (JSON-фрагмент `{"content": "<html>"}` — meteoprog після редизайну довантажує частину даних так, через `data-rest-url`); 410 → запасний URL; 5xx → `WeatherProviderServerError` (користувачу пропонується інший провайдер), інше не-ОК → `InvalidResponse`.
 - Мова сторінки — через cookie `default_lang`.
 - `INFO` — **модульний глобальний стан**: між встановленням і читанням не має бути `await`, інакше паралельні запити перетруться.

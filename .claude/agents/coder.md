@@ -26,8 +26,10 @@ You implement one task in the WeatherGubchikBot Telegram bot (Python 3.11, aiogr
 
 ## Check — part of the task
 
-There are no automated tests. Before reporting:
+No pytest; there are scenario checks. Before reporting:
 - `python -m py_compile` every changed `.py` file.
+- Run `bash checks/run.sh` (fake Telegram + a test PostgreSQL, see `checks/README.md`; locally `CHECK_PG=postgresql://postgres@localhost:<port>` and `PG_BIN=<folder with createdb>`); new behaviour / a fixed bug → add a check to the right `checks/scenario_*.py`.
+- Parsing refactor → `checks/parse_snapshot.py record before.json` before, `replay after.json` after, `cmp` (byte-identical).
 - For parsing — a small script (in the scratchpad, not in the repo) that calls the provider function with a real request for 1–2 cities and periods, and its output in the report.
 - List what the developer should check by hand on the test bot.
 
@@ -39,5 +41,5 @@ A changed function / field / FSM data key / callback data → grep every reader 
 
 - What was done — files and one line each.
 - Impact sweep: a short table «where — affected / not, why».
-- Checks: `py_compile`, parsing script output if any.
+- Checks: `py_compile`, `checks/run.sh` result, parsing script output if any.
 - Anything not done, assumptions, what to check by hand on the test bot.

@@ -17,7 +17,7 @@ description: Commit changes in the WeatherGubchikBot repo following the project'
 3. Never stage: `.env`, `traceback.txt`, `weather_temperature_graph.png`, `babel.md`, `bot/tests.py`, `__pycache__/`, `venv/`. If something like this shows up untracked, check `.gitignore` instead of committing it.
 4. `CLAUDE.md`, `.claude/` and `docs/` (task files, decisions) are committed **separately** from bot code (own commit, e.g. `Update Claude docs`), unless the user says otherwise.
 5. If texts in `_()` changed, make sure `.pot` / both `.po` were updated and `.mo` recompiled (`pybabel compile -d locales -D messages` from `bot/`) and commit them together with the feature.
-6. Bot code changed → `python -m py_compile` the changed `.py` files first; an error → don't commit, fix (or ask).
+6. Bot code changed → `python -m py_compile` the changed `.py` files and `bash checks/run.sh` first; an error / FAIL → don't commit, fix (or ask). No test PostgreSQL available — say so.
 7. **Docs sweep — before every commit of code / behaviour.** Check and fix in the same batch: `docs/tasks/README.md` (task status), `docs/decisions.md` (overridden decisions → `~~скасовано~~`), `.claude/docs/project.md` and the structure table in `CLAUDE.md` (renamed / new modules, commands, env vars). Say in the report what was updated, or «доки актуальні».
 8. Commit each group, then show `git log --oneline -10`.
 

@@ -31,7 +31,7 @@ Read `docs/tasks/README.md`.
    - Small (1–3 files) — do it yourself.
    - Big and the plan is settled — hand it to the **`coder`** agent with the plan written out in full (it doesn't see this conversation: files, behaviour, texts, edge cases, what not to touch).
 3. A decision made along the way → `docs/decisions.md`.
-4. `python -m py_compile` the changed files; for parsing — a real-request check script in the scratchpad.
+4. `python -m py_compile` the changed files and `bash checks/run.sh` (add a scenario check for new behaviour); parsing refactor — `checks/parse_snapshot.py` before / after.
 5. **Review:** run the **`reviewer`** agent on the uncommitted changes (anything beyond a one-line edit). 🔴 / 🟡 → fix (yourself or back to `coder`), review again — at most 2 rounds; what's left — tell the developer.
 6. Check the «Готово, коли» criteria; say honestly which were verified and which need the developer (test bot, prod DB).
 
