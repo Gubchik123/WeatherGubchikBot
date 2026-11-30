@@ -48,6 +48,9 @@ async def main():
     T.clear()
     await h.press(U, "btn_menu", age_seconds=600, msg_text="<b>x</b>")
     check("old button -> only markup removed", "EditMessageReplyMarkup" in T.names() and "EditMessageText" not in T.names(), T.names())
+    T.clear()
+    await h.press(U, "btn_menu", inaccessible=True)
+    check("button of a deleted message -> only answered", T.names() == ["AnswerCallbackQuery"], T.names())
     # /moon
     T.clear()
     await h.send(U, "/moon 01.01.2026")

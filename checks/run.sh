@@ -10,7 +10,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 PG="${CHECK_PG:-postgresql://postgres@localhost:5432}"
 BIN="${PG_BIN:+$PG_BIN/}"
-PY="$ROOT/venv/Scripts/python.exe"; [ -x "$PY" ] || PY="$ROOT/venv/bin/python"
+PY="${CHECK_PY:-$ROOT/venv/Scripts/python.exe}"; [ -x "$PY" ] || PY="$ROOT/venv/bin/python"
 
 # ! Fake token and test databases only: .env doesn't override these
 export PYTHONIOENCODING=utf-8 BOT_TOKEN=123456:CHECKS_NOT_A_REAL_TOKEN ADMINS=1 \
@@ -25,7 +25,7 @@ pg_args() { local u="${PG#postgresql://}"; local user="${u%@*}" host="${u#*@}"; 
 "${BIN}createdb" $(pg_args) weather_check_prodlike
 DATABASE_URL="$(db_url weather_check_prodlike)" "$PY" "$HERE/seed_prodlike.py" || exit 1
 
-SCENARIOS="${*:-scenario_basic scenario_mailing scenario_handlers}"
+SCENARIOS="${*:-scenario_basic scenario_mailing scenario_handlers scenario_widget}"
 status=0
 cd "$ROOT/bot" || exit 1
 for s in $SCENARIOS; do

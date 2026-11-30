@@ -52,7 +52,7 @@ class Tele:
             raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
         if name == "GetMe":
             return tt.User(id=999, is_bot=True, first_name="Bot", username="test_bot")
-        if name in ("SendMessage", "SendPhoto", "SendSticker", "SendDocument", "EditMessageText", "EditMessageReplyMarkup"):
+        if name in ("SendMessage", "SendPhoto", "SendSticker", "SendDocument", "EditMessageText", "EditMessageReplyMarkup", "SendWidget"):
             return self._msg(bot, d.get("chat_id", 1), text=d.get("text"))
         return True
     # helpers
@@ -103,11 +103,19 @@ class Harness:
             entities=[dict(type="bot_command", offset=0, length=len(text.split()[0]))] if text.startswith("/") else None)),
             context={"bot": self.bot})
         return await self.run.dispatcher.feed_update(self.bot, upd)
-    async def press(self, uid, data, chat_id=None, msg_text="old", age_seconds=0):
+    async def press(self, uid, data, chat_id=None, msg_text="old", age_seconds=0, inaccessible=False):
         cid = chat_id or uid
+        message = dict(message_id=next(T.ids), date=int(dt.datetime.now().timestamp()) - age_seconds,
+                       chat=self._chat(cid), from_user=dict(id=999, is_bot=True, first_name="Bot"), text=msg_text)
+        if inaccessible:  # deleted / too old message: date=0
+            message = dict(message_id=message["message_id"], date=0, chat=self._chat(cid))
         upd = tt.Update.model_validate(dict(update_id=next(T.upd), callback_query=dict(
             id=str(next(T.ids)), from_user=self._user(uid), chat_instance="ci", data=data,
-            message=dict(message_id=next(T.ids), date=int(dt.datetime.now().timestamp()) - age_seconds,
-                         chat=self._chat(cid), from_user=dict(id=999, is_bot=True, first_name="Bot"), text=msg_text))),
-            context={"bot": self.bot})
+            message=message)), context={"bot": self.bot})
+        return await self.run.dispatcher.feed_update(self.bot, upd)
+    async def widget_query(self, uid, data, chat_id=None):
+        cid = chat_id or uid
+        upd = tt.Update.model_validate(dict(update_id=next(T.upd), widget_query=dict(
+            id=str(next(T.ids)), from_user=self._user(uid), chat_instance="ci", type=dict(type="data"),
+            data=data, chat=self._chat(cid), message_id=next(T.ids))), context={"bot": self.bot})
         return await self.run.dispatcher.feed_update(self.bot, upd)
