@@ -36,8 +36,8 @@ HTML-віджети Telegram (Bot API 10.4, aiogram ≥ 3.32): одне пові
 
 | Порядок | Задача | Що | Статус |
 |---|---|---|---|
-| 1 | [python-upgrade](python-upgrade.md) | Python 3.11 → 3.14 (підтримка 3.11 закінчується 10.2027), оновити залежності, що не ставляться; `psycopg2-binary` — зроблено (гілка `stage-3`), **локальний venv — перестворити на Python 3.14**; чекає перевірки на тестовому боті й першого деплою | 🟨 |
-| 2 | [aiogram-upgrade](aiogram-upgrade.md) | aiogram 3.4.1 → 3.34 (несумісності: `Bot.me()` → `BotFullInfo`, `CallbackQuery.inline_message_id`, фільтри, i18n) — зроблено (гілка `stage-3`), код правити не довелось; чекає перевірки на тестовому боті | 🟨 |
+| 1 | python-upgrade | Python 3.11 → 3.14 (підтримка 3.11 закінчується 10.2027), оновлено залежності, що не ставились; `psycopg2-binary` | ✅ |
+| 2 | aiogram-upgrade | aiogram 3.4.1 → 3.34 — код правити не довелось (крім кнопок видалених повідомлень) | ✅ |
 | 3 | [widget-spike](widget-spike.md) | Прототип на тестовому боті: локальні вкладки чи через бот, ліміт 4 KB стиснутого HTML, теми, клієнти — прототип зроблено (`/widget`, `/widget_check`, лише адмін); **на паузі** — на проді Telegram відповідає `INPUT_MEDIA_WIDGET_NOT_ALLOWED`, чекаємо, доки відкриє | ⏸ |
 | 4 | [weather-widget](weather-widget.md) | Прогноз у приватному чаті — віджет з вкладками й SVG-графіком замість тексту й PNG; групи / канали / inline — текстом — після [widget-spike](widget-spike.md) | ⏸ |
 
@@ -54,7 +54,10 @@ HTML-віджети Telegram (Bot API 10.4, aiogram ≥ 3.32): одне пові
 - Антифлуд-middleware (як `middlewares/throttling.py` в EnjoyAvto): ліміт повідомлень / натискань на людину — кожен прогноз = запити до сайту провайдера.
 - `.env.sample` з коментарями до кожної змінної (правило з EnjoyAvto) — зараз список є лише в `CLAUDE.md` і `data/config.py`.
 
-## Після деплою етапів 1–2 на прод
+## Після деплою етапів 1–3 на прод
+
+- у лозі збірки Railway — Python 3.14 (якщо Railway його не дає — `.python-version` → `3.13`); у лозі бота — `stamping ... 0001`, `upgrade 0001 -> 0002`;
+- `/widget_check` прод-боту — раптом віджети там дозволені ([widget-spike](widget-spike.md));
 
 - на Railway прибрати змінну `SCHEDULER_DATABASE_URL`, якщо задана (більше не використовується);
 - коли розсилка вже йде за новою схемою — `DROP TABLE apscheduler_jobs;`;
