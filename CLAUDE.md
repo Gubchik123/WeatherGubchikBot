@@ -54,7 +54,7 @@ pip install -r requirements.txt
 python bot/run.py     # з кореня репозиторію
 ```
 
-`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL` (звичайний `postgresql://...`; URL для asyncpg бот будує сам — `ASYNC_DATABASE_URL`), `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
+`.env` (не в git, **не читати**): `BOT_TOKEN`, `ADMINS` (chat id через кому), `DATABASE_URL` (звичайний `postgresql://...`; URL для asyncpg бот будує сам — `ASYNC_DATABASE_URL`), `I18N_DOMAIN` (`messages`), `LOCALE` (`en`), `TIMEZONE` (`UTC`), `REQUEST_TIMEOUT` (`15` — секунд на відповідь сайту провайдера), `TELEGRAM_TEST_SERVER` (`1` — тестовий сервер Telegram, лише для перевірки віджетів; на проді не задавати). Повний список — [bot/data/config.py](bot/data/config.py) (`.env.sample` немає — нову змінну описати там коментарем і сказати розробнику).
 
 ### Міграції БД
 
