@@ -57,7 +57,6 @@ HTML-віджети Telegram (Bot API 10.4, aiogram ≥ 3.32): одне пові
 ## Після деплою етапів 1–3 на прод
 
 - у лозі збірки Railway — Python 3.14 (якщо Railway його не дає — `.python-version` → `3.13`); у лозі бота — `stamping ... 0001`, `upgrade 0001 -> 0002`;
-- `/widget_check` прод-боту — раптом віджети там дозволені ([widget-spike](widget-spike.md));
 
 - на Railway прибрати змінну `SCHEDULER_DATABASE_URL`, якщо задана (більше не використовується);
 - коли розсилка вже йде за новою схемою — `DROP TABLE apscheduler_jobs;`;
