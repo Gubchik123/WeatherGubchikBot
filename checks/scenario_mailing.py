@@ -144,6 +144,61 @@ async def main():
     await sch.send_mailings(datetime(2026, 11, 28, 13, 0, tzinfo=utc))
     check("unsubscribed gets nothing", U not in recipients(), recipients())
 
+    # group upgraded to a supergroup -> moved to the new id, sent there
+    from utils.db.crud.user import move_user_to_
+    T.migrated[-100] = -1001
+    T.clear()
+    await sch.send_mailings(datetime(2026, 11, 28, 21, 0, tzinfo=utc))
+    T.migrated.clear()
+    users_cache.clear()
+    mailings_cache.clear()
+    g = [d["text"] for n, d in T.calls if n == "SendMessage" and d["chat_id"] == -1001]
+    check("migrated group got 📨 + forecast at the new id", len(g) == 2 and g[0] == "📨", g)
+    check("migrated group moved with its mailing",
+          await get_user_by_(-100) is None and await get_mailing_by_(-1001) is not None,
+          (await get_user_by_(-100), await get_mailing_by_(-1001)))
+    check("no admin message about the migration", 1 not in recipients(), recipients())
+
+    from sqlalchemy import select, func
+    from utils.db.db import LocalSession
+    from utils.db.models import SearchLog
+    async with LocalSession() as session:
+        await session.merge(SearchLog(city="Kyiv", locale="ru", user_id=-1001))
+        await session.commit()
+    check("search logs follow the move (ON UPDATE CASCADE)", await move_user_to_(-1002, -1001) is True)
+    async with LocalSession() as session:
+        logs = await session.scalar(select(func.count()).select_from(SearchLog).where(SearchLog.user_id == -1002))
+    check("search log now at the new id", logs == 1, logs)
+    await move_user_to_(-1001, -1002)
+
+    # new id already a user -> the old one is deleted
+    for cid in (-200, -2001):
+        await create_user_by_(MockUser(id=cid, username=None, full_name=None))
+    check("move to an existing user -> False", await move_user_to_(-2001, -200) is False)
+    users_cache.clear()
+    check("old user deleted, new kept", await get_user_by_(-200) is None and await get_user_by_(-2001) is not None)
+
+    # service message about the migration -> moved
+    from aiogram import types as tt
+    await create_user_by_(MockUser(id=-300, username=None, full_name=None))
+    upd = tt.Update.model_validate(dict(update_id=next(T.upd), message=dict(
+        message_id=next(T.ids), date=0, chat=dict(id=-300, type="group", title="G"),
+        from_user=dict(id=7, is_bot=False, first_name="U7"), migrate_to_chat_id=-3001)),
+        context={"bot": h.bot})
+    await h.run.dispatcher.feed_update(h.bot, upd)
+    users_cache.clear()
+    check("migrate_to_chat_id message moves the group",
+          await get_user_by_(-300) is None and await get_user_by_(-3001) is not None)
+
+    # chat not found -> deleted, admins not bothered
+    T.gone.add(-1001)
+    T.clear()
+    await sch.send_mailings(datetime(2026, 11, 28, 21, 0, tzinfo=utc))
+    T.gone.clear()
+    users_cache.clear()
+    check("chat not found -> deleted", await get_user_by_(-1001) is None)
+    check("no admin message about chat not found", 1 not in recipients(), recipients())
+
     jobs = h.run.scheduler.get_jobs()
     check("one in-memory mailing job", len(jobs) == 1 and jobs[0].id == "mailings", jobs)
     await h.stop()

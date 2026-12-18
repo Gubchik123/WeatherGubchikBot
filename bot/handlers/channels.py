@@ -6,7 +6,7 @@ from aiogram.exceptions import TelegramBadRequest
 
 from bot import bot
 from utils.mock_user import MockUser
-from utils.db.crud.user import get_user_by_
+from utils.db.crud.user import get_user_by_, move_user_to_
 from filters.is_private_chat_type import IsPrivateChatType
 
 from .users.commands.help import send_help_message_to_
@@ -19,6 +19,15 @@ from .users.mailing.unsubscribe import unsubscribe_mailing_for_
 channels_router = Router()
 
 COMMANDS_REGEXP = r"^/(help|moon|weather|mailing|unsubscribe_mailing)@"
+
+
+@channels_router.message(F.migrate_to_chat_id)
+async def handle_group_migration(message: Message):
+    """Handles a group upgraded to a supergroup (moves it to the new id)."""
+    if await move_user_to_(message.migrate_to_chat_id, message.chat.id):
+        logging.info(
+            f"{message.chat.id} migrated to {message.migrate_to_chat_id}"
+        )
 
 
 @channels_router.channel_post(F.text.regexp(COMMANDS_REGEXP))

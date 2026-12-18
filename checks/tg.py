@@ -37,6 +37,8 @@ class Tele:
         self.ids = itertools.count(1000)
         self.upd = itertools.count(1)
         self.blocked = set()
+        self.gone = set()      # chat not found
+        self.migrated = {}     # old group id -> supergroup id
     def _msg(self, bot, chat_id, **extra):
         chat_id = int(chat_id) if str(chat_id).lstrip("-").isdigit() else -1
         data = dict(message_id=next(self.ids), date=int(dt.datetime.now().timestamp()),
@@ -50,6 +52,13 @@ class Tele:
         from aiogram.exceptions import TelegramForbiddenError
         if d.get("chat_id") in self.blocked:
             raise TelegramForbiddenError(method=method, message="Forbidden: bot was blocked by the user")
+        if d.get("chat_id") in self.gone:
+            from aiogram.exceptions import TelegramBadRequest
+            raise TelegramBadRequest(method=method, message="Bad Request: chat not found")
+        if d.get("chat_id") in self.migrated:
+            from aiogram.exceptions import TelegramMigrateToChat
+            raise TelegramMigrateToChat(method=method, message="Bad Request: group chat was upgraded to a supergroup chat",
+                                        migrate_to_chat_id=self.migrated[d["chat_id"]])
         if name == "GetMe":
             return tt.User(id=999, is_bot=True, first_name="Bot", username="test_bot")
         if name in ("SendMessage", "SendPhoto", "SendSticker", "SendDocument", "EditMessageText", "EditMessageReplyMarkup", "SendWidget"):

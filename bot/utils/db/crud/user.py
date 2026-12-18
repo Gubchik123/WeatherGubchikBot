@@ -99,3 +99,30 @@ async def delete_user_with_(user_chat_id: int) -> None:
 
     users_cache.pop(user_chat_id, None)
     mailings_cache.pop(user_chat_id, None)
+
+
+async def move_user_to_(new_chat_id: int, old_chat_id: int) -> bool:
+    """Moves the user (a group upgraded to a supergroup) to the new chat id
+    with the mailing and search logs (ON UPDATE CASCADE).
+    If the new chat is already a user, the old one is deleted.
+    Returns True if the old user was moved."""
+    async with LocalSession() as session:
+        old_user = await _get_user_by_(session, old_chat_id)
+        new_user = await _get_user_by_(session, new_chat_id)
+    if old_user is None:
+        return False
+    if new_user is not None:
+        await delete_user_with_(old_chat_id)
+        return False
+
+    async with LocalSession() as session:
+        await session.execute(
+            update(User)
+            .where(User.chat_id == old_chat_id)
+            .values(chat_id=new_chat_id)
+        )
+        await session.commit()
+
+    users_cache.pop(old_chat_id, None)
+    mailings_cache.pop(old_chat_id, None)
+    return True

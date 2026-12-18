@@ -53,7 +53,9 @@ class SearchLog(Base):
     # One-to-many relationship with User
     user_id = Column(
         BigInteger,
-        ForeignKey("users.chat_id", ondelete="CASCADE"),
+        ForeignKey(
+            "users.chat_id", ondelete="CASCADE", onupdate="CASCADE"
+        ),
         nullable=False,
     )
 
@@ -82,7 +84,9 @@ class Mailing(Base):
 
     id_user_id = Column(
         BigInteger,
-        ForeignKey("users.chat_id", ondelete="CASCADE"),
+        ForeignKey(
+            "users.chat_id", ondelete="CASCADE", onupdate="CASCADE"
+        ),
         primary_key=True,
         autoincrement=True,
     )

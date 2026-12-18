@@ -6,7 +6,11 @@ from itertools import groupby
 from typing import List, Optional, Tuple
 
 from pytz import UnknownTimeZoneError, timezone as tz, utc
-from aiogram.exceptions import TelegramForbiddenError
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramMigrateToChat,
+)
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 
 from bot import bot, i18n
@@ -15,7 +19,7 @@ from data.config import DEFAULT_TIMEZONE
 from .admins import send_to_admins
 from .error import get_user_error_message
 from .db.models import Mailing, User
-from .db.crud.user import delete_user_with_
+from .db.crud.user import delete_user_with_, move_user_to_
 from .db.crud.mailing import get_mailings_with_users
 from .weather import get_weather_provider_module_by_
 
@@ -147,22 +151,52 @@ async def _notify_about_group_error(
 
 async def _send_to_(user: User, mailing: Mailing, texts: List[str]) -> None:
     """Sends the mailing texts to the user
-    (deletes the user who blocked the bot)."""
+    (deletes the user who blocked the bot or whose chat is gone,
+    moves a group upgraded to a supergroup to its new chat id)."""
+    chat_id = user.chat_id
     try:
-        for text in texts:
-            await bot.send_message(
-                user.chat_id, text, disable_notification=mailing.mute
-            )
+        try:
+            await _send_texts_to_(chat_id, texts, mailing.mute)
+        except TelegramMigrateToChat as error:
+            chat_id = error.migrate_to_chat_id
+            logging.info(f"{user.chat_id} migrated to {chat_id}, moving")
+            # * Sent anyway: the chat may be moved already (service message)
+            await move_user_to_(chat_id, user.chat_id)
+            await _send_texts_to_(chat_id, texts, mailing.mute)
     except TelegramForbiddenError:
-        logging.info(f"{user.chat_id} blocked the bot, deleting")
-        await delete_user_with_(user.chat_id)
+        logging.info(f"{chat_id} blocked the bot, deleting")
+        await delete_user_with_(chat_id)
+    except TelegramBadRequest as error:
+        if not _is_chat_not_found(error):
+            await _notify_admins_about_sending_error(chat_id, error)
+            return
+        logging.info(f"{chat_id} chat not found, deleting")
+        await delete_user_with_(chat_id)
     except Exception as error:
-        logging.exception(error)
-        await _send_to_admins_safely(
-            f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
-            f"sending to <code>{user.chat_id}</code>"
-            f"\n\n{escape(str(error)[:1000])}"
-        )
+        await _notify_admins_about_sending_error(chat_id, error)
+
+
+async def _send_texts_to_(chat_id: int, texts: List[str], mute: bool) -> None:
+    """Sends the texts to the chat."""
+    for text in texts:
+        await bot.send_message(chat_id, text, disable_notification=mute)
+
+
+def _is_chat_not_found(error: TelegramBadRequest) -> bool:
+    """Checks if the chat is gone (deleted or the bot was removed)."""
+    return "chat not found" in error.message.lower()
+
+
+async def _notify_admins_about_sending_error(
+    chat_id: int, error: Exception
+) -> None:
+    """Logs the sending error and tells the admins about it."""
+    logging.exception(error)
+    await _send_to_admins_safely(
+        f"❗️ <b>Exception {type(error).__name__} in daily mailing</b> "
+        f"sending to <code>{chat_id}</code>"
+        f"\n\n{escape(str(error)[:1000])}"
+    )
 
 
 async def _send_to_admins_safely(text: str) -> None:
