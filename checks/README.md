@@ -11,6 +11,7 @@ bash checks/run.sh                      # усі сценарії
 bash checks/run.sh scenario_mailing     # один
 CHECK_PG=postgresql://postgres@localhost:55432 PG_BIN="/c/Program Files/PostgreSQL/14/bin" bash checks/run.sh
 CHECK_PY=/path/to/other/venv/Scripts/python.exe bash checks/run.sh   # інший venv (за замовчуванням — venv/)
+PGPASSWORD=... CHECK_PG=postgresql://postgres@localhost:5432 bash checks/run.sh   # сервер з паролем (не в CHECK_PG: без нього dropdb мовчки чекає вводу)
 ```
 
 | Сценарій | Що перевіряє |
